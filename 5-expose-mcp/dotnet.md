@@ -10,7 +10,7 @@ Turn a .NET class into an MCP-compatible service that AI agents can discover and
 ### What You'll See
 
 - Create a small .NET class library with public methods.
-- Host it through Graftcode Gateway using Docker - the gateway automatically exposes an MCP endpoint.
+- Host it through Graftcode Gateway with Docker or from a local terminal — the gateway automatically exposes an MCP endpoint.
 - Connect an AI tool (Cursor or Claude Desktop) to the MCP endpoint.
 - Ask the AI agent to call your methods - it discovers and invokes them through the Model Context Protocol.
 
@@ -96,9 +96,39 @@ docker run -d -p 80:80 --name graftcode_mcp_demo_dotnet dotnet-ai-backend:test
 
 Your .NET service is now running with an MCP endpoint exposed automatically by Graftcode Gateway.
 
+### Host it from the console
+
+Publish the DLL, install Gateway, and listen on **port 8080**. MCP: `http://localhost:8080/mcp`. Vision: [http://localhost:8080/GV](http://localhost:8080/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+dotnet publish -c Release -o ./publish
+iwr https://grft.dev/get | iex
+.\gg.exe .\publish\EnergyService.dll --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+dotnet publish -c Release -o ./publish
+curl -fsSL https://grft.dev/get | sh
+./gg ./publish/EnergyService.dll --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+dotnet publish -c Release -o ./publish
+curl -fsSL https://grft.dev/get | sh
+./gg ./publish/EnergyService.dll --port 8080
+```
+```
+
 ## Step 4. Explore the service in Graftcode Vision
 
-Open [http://localhost:80/GV](http://localhost:80/GV) in your browser.
+Open [http://localhost:80/GV](http://localhost:80/GV) for Docker, or [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample.
 
 You will see all public methods from your .NET class - their names, parameter types, and return types. Every method listed here is also available as an MCP tool that AI agents can discover and call. Graftcode Vision also provides:
 

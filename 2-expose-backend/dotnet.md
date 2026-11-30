@@ -10,13 +10,13 @@ Turn a .NET class into a remotely callable backend service using Graftcode Gatew
 ### What You'll See
 
 - Create a small .NET class library with public methods.
-- Host it through Graftcode Gateway using Docker.
+- Host it through Graftcode Gateway with Docker, or from a local terminal.
 - Explore the exposed methods in Graftcode Vision - your service is now accessible from any app as a strongly-typed client.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
-- [.NET SDK 9](https://dotnet.microsoft.com/download) installed locally (matches the `sdk:9.0` Docker image used below)
+- [Docker](https://docs.docker.com/get-docker/) installed and running — only for the Docker path below
+- [.NET SDK 9](https://dotnet.microsoft.com/download) — required to build and host from the console (matches the `sdk:9.0` Docker image)
 
 ## Step 1. Create a project folder
 
@@ -88,9 +88,39 @@ docker run -d -p 80:80 --name graftcode_demo_dotnet myenergyservice-dotnet:test
 
 Your .NET service is now running and exposed through Graftcode Gateway.
 
+### Host it from the console
+
+From the `EnergyService` project folder, publish the assembly, install Gateway in that folder, and listen on **port 8080** (Docker above uses **80**). Vision: [http://localhost:8080/GV](http://localhost:8080/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+dotnet publish -c Release -o ./publish
+iwr https://grft.dev/get | iex
+.\gg.exe .\publish\EnergyService.dll --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+dotnet publish -c Release -o ./publish
+curl -fsSL https://grft.dev/get | sh
+./gg ./publish/EnergyService.dll --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+dotnet publish -c Release -o ./publish
+curl -fsSL https://grft.dev/get | sh
+./gg ./publish/EnergyService.dll --port 8080
+```
+```
+
 ## Step 4. Explore the service in Graftcode Vision
 
-Open [http://localhost:80/GV](http://localhost:80/GV) in your browser.
+Open [http://localhost:80/GV](http://localhost:80/GV) for Docker, or [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample.
 
 Gateway startup logs often print that Graftcode Vision is available on **`http://localhost:80`** — that matches this tutorial's single port mapping (`-p 80:80`).
 
@@ -103,10 +133,28 @@ You will see all public methods from your .NET class - their names, parameter ty
 
 Everything above works without any account - perfect for learning and local development. When you're ready for real-world usage, create a free account at [portal.graftcode.com](https://portal.graftcode.com), set up a project, and copy its **Project Key**.
 
-Then pass the key when starting your gateway:
+Then pass the key when starting your gateway.
+
+Docker:
 
 ```dockerfile
 CMD ["gg", "--modules", "EnergyService.dll", "--projectKey", "YOUR_PROJECT_KEY"]
+```
+
+Console:
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+.\gg.exe .\publish\EnergyService.dll --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
+
+#### Bash (Linux) / macOS (zsh or bash)
+
+```bash
+./gg ./publish/EnergyService.dll --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
 ```
 
 A Project Key gives you:
@@ -145,11 +193,11 @@ Exposing backend logic for remote consumption typically requires:
 ### With Graftcode
 
 - Write your business logic as plain public methods - no controllers, no routes, no specs
-- Run it on Graftcode Gateway with one Dockerfile
+- Run it on Graftcode Gateway with one Dockerfile, or with one local `gg` command
 - Consumers install a typed Graft via their package manager and call methods directly
 - When you add or change a method, consumers update with one command - like any other dependency
 
-> Your .NET class is now a fully accessible backend service - with one Dockerfile and two commands. Any public method you add is instantly discoverable and callable from any language and any platform. No endpoint design, no client SDK maintenance, no integration code.
+> Your .NET class is now a fully accessible backend service - with one Dockerfile, or with `gg` from the terminal. Any public method you add is instantly discoverable and callable from any language and any platform. No endpoint design, no client SDK maintenance, no integration code.
 
 ![Old Way vs Graftcode](../assets/BackendOldWayNewWay.png)
 

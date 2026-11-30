@@ -10,13 +10,13 @@ Turn a PHP class into a remotely callable backend service using Graftcode Gatewa
 ### What You'll See
 
 - Create a small PHP class with public methods.
-- Host it through Graftcode Gateway using Docker.
+- Host it through Graftcode Gateway with Docker, or from a local terminal.
 - Explore the exposed methods in Graftcode Vision - your service is now accessible from any app as a strongly-typed client.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
-- [PHP 7.4 or 8.0+](https://www.php.net/downloads) and [Composer](https://getcomposer.org/) only if you run the Composer consumer locally - Docker alone is enough to build and host the service
+- [Docker](https://docs.docker.com/get-docker/) installed and running — only for the Docker path below
+- [PHP](https://www.php.net/downloads) 8.x **Thread Safe** with embed SAPI and [Composer](https://getcomposer.org/) — required to host from the console. Set `HYPERTUBE_PHP_RUNTIME_PATH` to `php8ts.dll` / `libphp.so` if Gateway cannot find the embed library.
 
 ## Step 1. Create a project folder
 
@@ -118,9 +118,39 @@ docker run -d -p 80:80 --name graftcode_demo_php myenergyservice-php:test
 
 Your PHP service is now running and exposed through Graftcode Gateway.
 
+### Host it from the console
+
+Run `composer install`, install Gateway, and host `./src` on **port 8080**. Vision: [http://localhost:8080/GV](http://localhost:8080/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+composer install
+iwr https://grft.dev/get | iex
+.\gg.exe ./src --runtime php --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+composer install
+curl -fsSL https://grft.dev/get | sh
+./gg ./src --runtime php --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+composer install
+curl -fsSL https://grft.dev/get | sh
+./gg ./src --runtime php --port 8080
+```
+```
+
 ## Step 4. Explore the service in Graftcode Vision
 
-Open [http://localhost:80/GV](http://localhost:80/GV) in your browser.
+Open [http://localhost:80/GV](http://localhost:80/GV) for Docker, or [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample.
 
 You will see all public methods from your PHP class - their names, parameter types, and return types. Graftcode Vision also provides:
 
@@ -131,10 +161,28 @@ You will see all public methods from your PHP class - their names, parameter typ
 
 Everything above works without any account - perfect for learning and local development. When you're ready for real-world usage, create a free account at [portal.graftcode.com](https://portal.graftcode.com), set up a project, and copy its **Project Key**.
 
-Then pass the key when starting your gateway:
+Then pass the key when starting your gateway.
+
+Docker:
 
 ```dockerfile
-CMD ["gg", "/usr/app/src", "--projectKey", "YOUR_PROJECT_KEY"]
+CMD ["gg", "/usr/app/src", "--runtime", "php", "--projectKey", "YOUR_PROJECT_KEY"]
+```
+
+Console:
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+.\gg.exe ./src --runtime php --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
+
+#### Bash (Linux) / macOS (zsh or bash)
+
+```bash
+./gg ./src --runtime php --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
 ```
 
 A Project Key gives you:

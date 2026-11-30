@@ -10,13 +10,13 @@ Turn a Python module into a remotely callable backend service using Graftcode Ga
 ### What You'll See
 
 - Create a small Python module with public methods.
-- Host it through Graftcode Gateway using Docker.
+- Host it through Graftcode Gateway with Docker, or from a local terminal.
 - Explore the exposed methods in Graftcode Vision - your service is now accessible from any app as a strongly-typed client.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
-- [Python](https://www.python.org/downloads/) only if you run the PyPI consumer locally - Docker alone is enough to build and host the service
+- [Docker](https://docs.docker.com/get-docker/) installed and running — only for the Docker path below
+- [Python](https://www.python.org/downloads/) 3.8 or newer — required to host from the console and to run the PyPI consumer locally. Docker alone is enough on the container path. Gateway loads the Python **shared library** (`python3XX.dll`, `libpython3.XX.so`, or `libpython3.XX.dylib`); set `HYPERTUBE_PYTHON_RUNTIME_PATH` if auto-discovery fails.
 
 ## Step 1. Create a project folder
 
@@ -92,9 +92,42 @@ docker run -d -p 80:80 --name graftcode_demo_py myenergyservice-py:test
 
 Your Python service is now running and exposed through Graftcode Gateway.
 
+### Host it from the console
+
+Mirror the Docker layout: put the module under `./energy-service/`, install Gateway, and listen on **port 8080**. Vision: [http://localhost:8080/GV](http://localhost:8080/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+New-Item -ItemType Directory -Force energy-service | Out-Null
+Copy-Item energy_price_calculator.py, pyproject.toml energy-service/
+iwr https://grft.dev/get | iex
+.\gg.exe --modules ./energy-service/ --runtime python --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+mkdir -p energy-service
+cp energy_price_calculator.py pyproject.toml energy-service/
+curl -fsSL https://grft.dev/get | sh
+./gg --modules ./energy-service/ --runtime python --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+mkdir -p energy-service
+cp energy_price_calculator.py pyproject.toml energy-service/
+curl -fsSL https://grft.dev/get | sh
+./gg --modules ./energy-service/ --runtime python --port 8080
+```
+```
+
 ## Step 4. Explore the service in Graftcode Vision
 
-Open [http://localhost:80/GV](http://localhost:80/GV) in your browser.
+Open [http://localhost:80/GV](http://localhost:80/GV) for Docker, or [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample.
 
 You will see all public methods from your Python module - their names, parameter types, and return types. Graftcode Vision also provides:
 
@@ -105,10 +138,28 @@ You will see all public methods from your Python module - their names, parameter
 
 Everything above works without any account - perfect for learning and local development. When you're ready for real-world usage, create a free account at [portal.graftcode.com](https://portal.graftcode.com), set up a project, and copy its **Project Key**.
 
-Then pass the key when starting your gateway:
+Then pass the key when starting your gateway.
+
+Docker:
 
 ```dockerfile
 CMD ["gg", "--modules", "./energy-service/", "--projectKey", "YOUR_PROJECT_KEY"]
+```
+
+Console:
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+.\gg.exe --modules ./energy-service/ --runtime python --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
+
+#### Bash (Linux) / macOS (zsh or bash)
+
+```bash
+./gg --modules ./energy-service/ --runtime python --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
 ```
 
 A Project Key gives you:
@@ -128,7 +179,7 @@ Use the package and import paths from Vision or Gateway logs (for this sample th
 from graft_pypi_energy_service.energy_price_calculator import EnergyPriceCalculator
 from graft_pypi_energy_service.graft_config import GraftConfig
 
-GraftConfig.host = "ws://localhost:80/ws"
+GraftConfig.host = "ws://localhost:8080/ws"
 
 price = EnergyPriceCalculator.get_price()
 print(price)
@@ -155,7 +206,7 @@ Exposing backend logic for remote consumption typically requires:
 ### With Graftcode
 
 - Write your business logic as plain public methods - no frameworks, no routes, no specs
-- Run it on Graftcode Gateway with one Dockerfile
+- Run it on Graftcode Gateway with one Dockerfile, or with one local `gg` command
 - Consumers install a typed Graft via their package manager and call methods directly
 - When you add or change a method, consumers update with one command - like any other dependency
 

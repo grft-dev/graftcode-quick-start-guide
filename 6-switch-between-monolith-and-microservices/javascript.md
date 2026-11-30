@@ -94,6 +94,33 @@ Open [http://localhost:80/GV](http://localhost:80/GV) and try calling `BillingSe
 
 At this point, everything runs inside **one container** — both modules share a single process. This is your monolith.
 
+### Host the monolith from the console
+
+Install Gateway and host the root `package.json` on **port 8080**. Vision: [http://localhost:8080/GV](http://localhost:8080/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+iwr https://grft.dev/get | iex
+.\gg.exe ./package.json --runtime nodejs --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+curl -fsSL https://grft.dev/get | sh
+./gg ./package.json --runtime nodejs --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+curl -fsSL https://grft.dev/get | sh
+./gg ./package.json --runtime nodejs --port 8080
+```
+```
+
 ## Step 5. Extract the price calculator as a separate microservice
 
 Now let's say the price calculator needs to scale independently, or another team wants to own it. We'll extract it into its own container.
@@ -136,6 +163,28 @@ docker run -d --network graftcode_demo -p 90:90 -p 91:91 -p 9092:9092 --name pri
 ```
 
 Open [http://localhost:90/GV](http://localhost:90/GV) — the price calculator is now an independent service with its own Graftcode Vision. You can see `EnergyPriceCalculator.getPrice` listed with its return type. (This gateway uses `--port 90` for the primary listener and `--httpPort 91` for the second HTTP stack; Vision is also on **90** at `/GV`.)
+
+### Host the price calculator from the console
+
+From a folder that contains `priceCalculator.js` and the dedicated `package.json` (see Step 5), run Gateway on **8090** / **8091**:
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+Copy-Item ./src/priceCalculator.package.json ./src/package.json -Force
+Push-Location ./src
+..\gg.exe ./package.json --runtime nodejs --port 8090 --httpPort 8091
+Pop-Location
+```
+
+#### Bash (Linux) / macOS (zsh or bash)
+
+```bash
+cp ./src/priceCalculator.package.json ./src/package.json
+(cd ./src && ../gg ./package.json --runtime nodejs --port 8090 --httpPort 8091)
+```
+```
 
 ## Step 6. Connect the billing service through a Graft
 

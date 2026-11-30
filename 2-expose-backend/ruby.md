@@ -177,17 +177,21 @@ Docker:
 CMD ["gg", ".", "--runtime", "ruby", "--projectKey", "YOUR_PROJECT_KEY"]
 ```
 
-Console — same flag, on the port from the sample you started:
+Console — same flag, on the port from the sample you started. Set `HYPERTUBE_RUBY_RUNTIME_PATH` in that terminal first, as in Step 3.
+
+```multi
+#### PowerShell (Windows)
 
 ```powershell
 .\gg.exe . --runtime ruby --port 8080 --projectKey "YOUR_PROJECT_KEY"
 ```
 
+#### Bash (Linux) / macOS (zsh or bash)
+
 ```bash
 ./gg . --runtime ruby --port 8080 --projectKey "YOUR_PROJECT_KEY"
 ```
-
-The Bash line is the same on Linux and macOS. Set `HYPERTUBE_RUBY_RUNTIME_PATH` in that terminal first, as in the console samples above.
+```
 
 A Project Key gives you:
 

@@ -10,13 +10,13 @@ Turn a JavaScript module into a remotely callable backend service using Graftcod
 ### What You'll See
 
 - Create a small JavaScript module with public methods.
-- Host it through Graftcode Gateway using Docker.
+- Host it through Graftcode Gateway with Docker, or from a local terminal.
 - Explore the exposed methods in Graftcode Vision - your service is now accessible from any app as a strongly-typed client.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
-- [Node.js](https://nodejs.org/) only if you run the npm consumer locally - Docker alone is enough to build and host the service
+- [Docker](https://docs.docker.com/get-docker/) installed and running — only for the Docker path below
+- [Node.js](https://nodejs.org/) — optional for editing; Gateway ships an embedded Node.js runtime for hosting. npm is needed if you run the npm consumer locally.
 
 ## Step 1. Create a project folder
 
@@ -85,9 +85,36 @@ docker run -d -p 80:80 --name graftcode_demo_js myenergyservice-js:test
 
 Your JavaScript service is now running and exposed through Graftcode Gateway.
 
+### Host it from the console
+
+From the project root, install Gateway next to `package.json` and listen on **port 8080**. Vision: [http://localhost:8080/GV](http://localhost:8080/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+iwr https://grft.dev/get | iex
+.\gg.exe ./package.json --runtime nodejs --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+curl -fsSL https://grft.dev/get | sh
+./gg ./package.json --runtime nodejs --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+curl -fsSL https://grft.dev/get | sh
+./gg ./package.json --runtime nodejs --port 8080
+```
+```
+
 ## Step 4. Explore the service in Graftcode Vision
 
-Open [http://localhost:80/GV](http://localhost:80/GV) in your browser.
+Open [http://localhost:80/GV](http://localhost:80/GV) for Docker, or [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample.
 
 You will see all public methods from your JavaScript module - their names, parameter types, and return types. Graftcode Vision also provides:
 
@@ -98,10 +125,28 @@ You will see all public methods from your JavaScript module - their names, param
 
 Everything above works without any account - perfect for learning and local development. When you're ready for real-world usage, create a free account at [portal.graftcode.com](https://portal.graftcode.com), set up a project, and copy its **Project Key**.
 
-Then pass the key when starting your gateway:
+Then pass the key when starting your gateway.
+
+Docker:
 
 ```dockerfile
 CMD ["gg", "./package.json", "--projectKey", "YOUR_PROJECT_KEY"]
+```
+
+Console:
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+.\gg.exe ./package.json --runtime nodejs --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
+
+#### Bash (Linux) / macOS (zsh or bash)
+
+```bash
+./gg ./package.json --runtime nodejs --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
 ```
 
 A Project Key gives you:
@@ -142,7 +187,7 @@ Exposing backend logic for remote consumption typically requires:
 ### With Graftcode
 
 - Write your business logic as plain public methods - no controllers, no routes, no specs
-- Run it on Graftcode Gateway with one Dockerfile
+- Run it on Graftcode Gateway with one Dockerfile, or with one local `gg` command
 - Consumers install a typed Graft via their package manager and call methods directly
 - When you add or change a method, consumers update with one command - like any other dependency
 
