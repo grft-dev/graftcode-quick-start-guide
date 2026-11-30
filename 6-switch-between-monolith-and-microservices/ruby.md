@@ -207,9 +207,10 @@ Update `lib/billing_service.rb` to load the Graft and read configuration from `G
 
 require "graft_rubygems_energy_platform_5kg1tc"
 
+GraftConfig.set_config(ENV["GRAFT_CONFIG"])
+
 class BillingService
   def self.calculate_bill(kwh_used)
-    GraftConfig.set_config(ENV["GRAFT_CONFIG"])
     price = EnergyPriceCalculator.get_price
     kwh_used * price
   end
@@ -221,6 +222,8 @@ Use the exact `require` string and namespaces printed in Vision - generated Ruby
 > In `GRAFT_CONFIG`, `name=` matches the gem: `graft.rubygems.energy-platform_5kg1tc`. Copy that value from Vision when the suffix changes. In remote mode, `modules=price-calculator`. In `inMemory` mode, `modules=/usr/app`.
 
 ## Step 7. Run as a microservice
+
+Delete `lib/energy_price_calculator.rb` before this rebuild. Leaving it in the image makes a remote call hit the local class, so a number after `docker stop price_calculator` does not prove the remote call failed.
 
 Rebuild the main image and run it on the Docker network:
 

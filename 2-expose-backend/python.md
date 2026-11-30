@@ -36,11 +36,11 @@ import random
 
 class EnergyPriceCalculator:
     @staticmethod
-    def get_price() -> int:        
+    def get_price() -> int:
         return random.randint(100, 104)
 ```
 
-Create module meta data file `pyproject.toml`:
+Create `energy_service/pyproject.toml`:
 
 ```toml
 [project]
@@ -61,25 +61,24 @@ FROM python:3.13-bookworm
 
 WORKDIR /usr/app
 
-COPY ./energy_price_calculator.py /usr/app/energy-service/
-COPY ./pyproject.toml /usr/app/energy-service/
+COPY ./energy_service/ /usr/app/energy_service/
 
 RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb
 
 EXPOSE 80
 
-CMD ["gg","--modules","./energy-service/"]
+CMD ["gg", "--modules", "./energy_service/"]
 ```
 
-The key line is the last one - `gg` (Graftcode Gateway) reads the module directory passed via `--modules` (`./energy-service/`, which includes your `pyproject.toml`), discovers all public methods in your module, and exposes them automatically. The **`--port` listener (default `80`) carries WebSocket traffic** (for example `ws://localhost:80/ws`) **and serves HTTP** for Graftcode Vision, MCP, and `/status` on the **same TCP port** (for example `http://localhost:80/GV`). Gateway also starts a **second HTTP listener on `--httpPort`** (default `81`); you can map that in Docker too, but one host port is enough for this tutorial.
+The key line is the last one - `gg` (Graftcode Gateway) reads the package directory passed via `--modules` (`./energy_service/`, which includes `__init__.py` and `pyproject.toml`), discovers all public methods in your module, and exposes them automatically. The **`--port` listener (default `80`) carries WebSocket traffic** (for example `ws://localhost:80/ws`) **and serves HTTP** for Graftcode Vision, MCP, and `/status` on the **same TCP port** (for example `http://localhost:80/GV`). Gateway also starts a **second HTTP listener on `--httpPort`** (default `81`); you can map that in Docker too, but one host port is enough for this tutorial.
 
 <collapsible title="🐳 Understanding the Dockerfile - click to see what each line does">
 
 - **FROM python:3.13-bookworm** - Uses the official Python 3.13 image as the base runtime environment.
-- **COPY ./energy_price_calculator.py /usr/app/energy-service/** and **COPY ./pyproject.toml /usr/app/energy-service/** - Copies the module source and `pyproject.toml` into `/usr/app/energy-service/` inside the container.
+- **COPY ./energy_service/ /usr/app/energy_service/** - Copies the package (`__init__.py`, the module, and `pyproject.toml`) into the container.
 - **RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb** - `curl` downloads the installer, `dpkg -i gg.deb` installs Graftcode Gateway, and `rm gg.deb` removes the package.
 - **EXPOSE 80** - The default `--port`: WebSocket for Graft calls **and** HTTP for Vision (`/GV`), MCP (`/mcp`), and `GET /status` on the same listener.
-- **CMD ["gg", "--modules", "./energy-service/"]** - Runs Graftcode Gateway. `--modules` points Gateway at the module directory to analyze; it discovers public methods and makes them callable. `--modules` is optional when the same directory as `gg` contains only one target module.
+- **CMD ["gg", "--modules", "./energy_service/"]** - Runs Graftcode Gateway. `--modules` points Gateway at the package directory to analyze; it discovers public methods and makes them callable. `--modules` is optional when the same directory as `gg` contains only one target module.
 
 </collapsible>
 
@@ -108,7 +107,7 @@ Everything above works without any account - perfect for learning and local deve
 Then pass the key when starting your gateway:
 
 ```dockerfile
-CMD ["gg", "--modules", "./energy-service/", "--projectKey", "YOUR_PROJECT_KEY"]
+CMD ["gg", "--modules", "./energy_service/", "--projectKey", "YOUR_PROJECT_KEY"]
 ```
 
 A Project Key gives you:
