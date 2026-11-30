@@ -177,7 +177,7 @@ Merge that gem into the root `Gemfile` next to `gemspec` (illustration only — 
 
 source "https://rubygems.org"
 
-source "https://grft.dev/<uuid>__free" do
+source "https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode" do
   gem "graft-rubygems-energy-platform_5kg1tc", "1.0.0"
 end
 
@@ -218,7 +218,7 @@ end
 
 Use the exact `require` string and namespaces printed in Vision - generated Ruby typically mirrors the hosted types (for example `EnergyPriceCalculator` and `GraftConfig`). This single edit is the only code change in the tutorial; topology is now driven entirely by `GRAFT_CONFIG`, as described in [Configure Graft invocation](https://academy.graftcode.com/documentation).
 
-> In `GRAFT_CONFIG`, `name=` is the graft's internal identifier (often like `graft.rubygems.energy_platform`) — **not** the hyphenated RubyGems package id. Copy the `name=` segment from Vision or the generated `GraftConfig`.
+> In `GRAFT_CONFIG`, `name=` matches the gem: `graft.rubygems.energy-platform_5kg1tc`. Copy that value from Vision when the suffix changes. In remote mode, `modules=price-calculator`. In `inMemory` mode, `modules=/usr/app`.
 
 ## Step 7. Run as a microservice
 
@@ -228,7 +228,7 @@ Rebuild the main image and run it on the Docker network:
 docker stop energy_platform
 docker rm energy_platform
 docker build --no-cache --pull -t ruby-energy-platform:test .
-docker run -d --network graftcode_demo -e GRAFT_CONFIG="name=graft.rubygems.energy_platform;host=ws://price_calculator:90/ws;runtime=ruby;modules=/usr/app" -p 80:80 --name energy_platform ruby-energy-platform:test
+docker run -d --network graftcode_demo -e GRAFT_CONFIG="name=graft.rubygems.energy-platform_5kg1tc;host=ws://price_calculator:90/ws;runtime=ruby;modules=price-calculator" -p 80:80 --name energy_platform ruby-energy-platform:test
 ```
 
 Call `BillingService.calculate_bill` from [http://localhost:80/GV](http://localhost:80/GV) — results match the monolith, but price selection now crosses the network.
@@ -238,17 +238,17 @@ Call `BillingService.calculate_bill` from [http://localhost:80/GV](http://localh
 ```bash
 docker stop energy_platform
 docker rm energy_platform
-docker run -d -e GRAFT_CONFIG="name=graft.rubygems.energy_platform;host=inmemory;runtime=ruby;modules=/usr/app" -p 80:80 --name energy_platform ruby-energy-platform:test
+docker run -d -e GRAFT_CONFIG="name=graft.rubygems.energy-platform_5kg1tc;host=inmemory;runtime=ruby;modules=/usr/app" -p 80:80 --name energy_platform ruby-energy-platform:test
 ```
 
 Side-by-side:
 
 ```text
 # Monolith (in-process)
-name=graft.rubygems.energy_platform;host=inmemory;runtime=ruby;modules=/usr/app
+name=graft.rubygems.energy-platform_5kg1tc;host=inmemory;runtime=ruby;modules=/usr/app
 
 # Microservice (remote)
-name=graft.rubygems.energy_platform;host=ws://price_calculator:90/ws;runtime=ruby;modules=/usr/app
+name=graft.rubygems.energy-platform_5kg1tc;host=ws://price_calculator:90/ws;runtime=ruby;modules=price-calculator
 ```
 
 `GRAFT_CONFIG` owns the topology — same image, same Ruby source, one environment variable.
@@ -260,7 +260,7 @@ Switch back to microservice mode, then stop the price calculator while the billi
 ```bash
 docker stop energy_platform
 docker rm energy_platform
-docker run -d --network graftcode_demo -e GRAFT_CONFIG="name=graft.rubygems.energy_platform;host=ws://price_calculator:90/ws;runtime=ruby;modules=/usr/app" -p 80:80 --name energy_platform ruby-energy-platform:test
+docker run -d --network graftcode_demo -e GRAFT_CONFIG="name=graft.rubygems.energy-platform_5kg1tc;host=ws://price_calculator:90/ws;runtime=ruby;modules=price-calculator" -p 80:80 --name energy_platform ruby-energy-platform:test
 docker stop price_calculator
 ```
 

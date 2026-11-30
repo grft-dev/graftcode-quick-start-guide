@@ -139,7 +139,7 @@ Now that the price calculator runs on its own gateway, install its **Graft** —
 From Graftcode Vision at [http://localhost:90/GV](http://localhost:90/GV), select **PyPI** and copy the generated install command. Add `--target=./lib` to that command before running it from the project root. The package name follows your hosted module coordinates (for this sample, typically `graft-pypi-energy-platform` from `pyproject.toml` `name = "energy-platform"`). The `--extra-index-url` shown in Vision may differ from the example below.
 
 ```bash
-pip install --target=./lib --extra-index-url https://grft.dev/simple/<uuid>__free graft-pypi-energy-platform==1.0.0
+pip install --target=./lib --extra-index-url https://grft.dev/simple/01a208a9-9904-791b-a9ef-33031fe00510__graftcode graft-pypi-energy-platform==1.0.0
 ```
 
 > The exact package name and registry URL are shown in Graftcode Vision — copy them from there. The `--target=./lib` flag installs packages into a local `lib/` directory so they get copied into the container alongside your project — similar to how `npm install` stores packages in `node_modules/`.

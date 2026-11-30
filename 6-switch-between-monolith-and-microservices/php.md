@@ -95,16 +95,19 @@ A regular class reference — the billing service calls the price calculator dir
 
 ## Step 4. Host as a monolith
 
-Create a `Dockerfile` in the project root:
+Create a `Dockerfile` in the project root.
+
+Gateway loads the Thread Safe PHP embed library (`libphp.so`, `php*ts.dll`, or `libphp.dylib`) from the system library search path. The `php:8.5-zts-bookworm` image provides that library. By default, Gateway uses the first matching runtime library from that search path. To force a specific runtime library file, set `HYPERTUBE_PHP_RUNTIME_PATH` to the full path of `libphp.so`, `php*ts.dll`, or `libphp.dylib`.
 
 ```dockerfile
-FROM php:8.4-cli
+FROM php:8.5-zts-bookworm
 
 WORKDIR /usr/app
 
 COPY . /usr/app/
 
-RUN apt-get update && apt-get install -y git unzip \
+RUN apt-get update && apt-get install -y git unzip libzip-dev libffi-dev \
+ && docker-php-ext-install zip ffi \
  && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
  && composer install --no-dev --optimize-autoloader \
  && curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb \
@@ -132,14 +135,37 @@ At this point, everything runs inside **one container** — both classes share a
 
 Now let's say the price calculator needs to scale independently, or another team wants to own it. We'll extract it into its own container.
 
-Create `Dockerfile.priceCalculator` in the project root:
+Create `price-calculator/composer.json`. Gateway analyzes the directory passed to `gg` and requires a parseable `composer.json` there. `Energy\` maps to `""` because the class file is copied next to this manifest, not under `src/`.
+
+```json
+{
+    "name": "example/price-calculator",
+    "description": "Energy price calculator",
+    "type": "library",
+    "license": "ISC",
+    "version": "1.0.0",
+    "require": {
+        "php": "^7.4 || ^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Energy\\": ""
+        }
+    }
+}
+```
+
+Create `Dockerfile.priceCalculator` in the project root.
+
+Gateway loads the Thread Safe PHP embed library (`libphp.so`, `php*ts.dll`, or `libphp.dylib`) from the system library search path. The `php:8.5-zts-bookworm` image provides that library. By default, Gateway uses the first matching runtime library from that search path. To force a specific runtime library file, set `HYPERTUBE_PHP_RUNTIME_PATH` to the full path of `libphp.so`, `php*ts.dll`, or `libphp.dylib`.
 
 ```dockerfile
-FROM php:8.4-cli
+FROM php:8.5-zts-bookworm
 
 WORKDIR /usr/app
 
 COPY src/EnergyPriceCalculator.php /usr/app/price-calculator/
+COPY price-calculator/composer.json /usr/app/price-calculator/composer.json
 
 RUN apt-get update && apt-get install -y git unzip \
  && curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb \
@@ -165,15 +191,16 @@ Open [http://localhost:90/GV](http://localhost:90/GV) — the price calculator i
 
 Now that the price calculator runs on its own gateway, install its **Graft** — the strongly-typed client that Graftcode generates automatically.
 
-From Graftcode Vision at [http://localhost:90/GV](http://localhost:90/GV), select **Composer** and copy the generated install command. Run it from the project root so the package lands in `vendor/` and is copied into the container on the next build. The package name follows your hosted module coordinates (for this sample, typically `graft/composer-energy-platform:1.0.0` from `composer.json` `name = "example/energy-platform"`). The registry URL shown in Vision may differ from the example below.
+From Graftcode Vision at [http://localhost:90/GV](http://localhost:90/GV), select **Packagist**, then **Composer**, and copy the registry URL. Composer 2.11 has no `--repository` option. Configure the repository, then require the package Vision prints. For this calculator that package is `graft-packagist-example/price-calculator`. Also require `graftcode/hypertube-php-sdk` and `symfony/yaml`. The registry metadata does not install the SDK, and `GraftConfig::setConfig` needs Symfony Yaml.
 
 ```bash
-composer require graft/composer-energy-platform:1.0.0 --repository '{"type":"composer","url":"https://grft.dev/composer/<uuid>__free"}'
+composer config repositories.graft composer https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode
+composer require graft-packagist-example/price-calculator:1.0.0 graftcode/hypertube-php-sdk symfony/yaml
 ```
 
 > The exact package name and registry URL are shown in Graftcode Vision — copy them from there.
 
-Add Hypertube post-install scripts to `composer.json` in the project root (required for the PHP Graft runtime after `graftcode/hypertube-php-sdk` is installed):
+Add Hypertube post-install scripts to `composer.json` in the project root (required after `graftcode/hypertube-php-sdk` is installed):
 
 ```json
 "scripts": {
@@ -187,9 +214,28 @@ Add Hypertube post-install scripts to `composer.json` in the project root (requi
 }
 ```
 
-Then run `composer update` so Composer executes those scripts (requires `ext-zip`, `ext-ffi`, and network access for Git LFS binaries).
+The image build runs these scripts. The billing image installs `ext-zip` and `ext-ffi` with `docker-php-ext-install zip ffi`, and the build needs network access for the Hypertube Git LFS binaries. Do not run `composer update` in this project before that build.
 
-Update `src/BillingService.php` to use the Graft instead of the direct class reference:
+> **If the image build fails**
+>
+> `composer update` unpacks the Hypertube ZIP archives and then deletes them. The image build runs the same scripts and looks for those archives again, so it stops with `All components not extracted`. Do not add a `.dockerignore`. Delete the `vendor` directory and rebuild. `composer install` inside the image downloads and extracts the binaries.
+
+The SDK install needs `ffi`, `zip`, `curl`, `openssl`, and `mbstring`. `ffi.enable` has to be on.
+
+```ini
+extension=ffi
+extension=zip
+extension=curl
+extension=openssl
+extension=mbstring
+ffi.enable=true
+```
+
+This is the only code change. In `GRAFT_CONFIG`, `name=` is the package Vision published, `graft-packagist-example/price-calculator`.
+
+`require_once` Composer's `vendor/autoload.php` before the class is used. Call `GraftConfig::setConfig` at file scope, before any call on `EnergyPriceCalculator`. A call inside `calculateBill` is too late once the Graft class has already been initialized.
+
+Update `src/BillingService.php`. Prefer exact `use` namespaces from Vision or the installed Graft package.
 
 ```php
 <?php
@@ -198,14 +244,17 @@ declare(strict_types=1);
 
 namespace Energy;
 
-use Graft\Composer\EnergyPlatform\EnergyPriceCalculator;
-use Graft\Composer\EnergyPlatform\GraftConfig;
+use Graft\Packagist\Energy\EnergyPriceCalculator;
+use Graft\Packagist\PriceCalculator\GraftConfig;
+
+require_once __DIR__ . '/../vendor/autoload.php';
+
+GraftConfig::setConfig(getenv('GRAFT_CONFIG'));
 
 class BillingService
 {
     public static function calculateBill(int $kwhUsed): int
     {
-        GraftConfig::setConfig(getenv('GRAFT_CONFIG'));
         $price = EnergyPriceCalculator::getPrice();
 
         return $kwhUsed * $price;
@@ -213,20 +262,20 @@ class BillingService
 }
 ```
 
-Prefer the exact `use` namespaces from the generated Composer Graft package. This is the only code change in the entire tutorial. The billing service now reads its configuration from the `GRAFT_CONFIG` environment variable and has no knowledge of whether the price calculator runs in-process or on a remote host. From this point on, switching between monolith and microservice is purely a configuration change.
+The billing service now reads its configuration from the `GRAFT_CONFIG` environment variable and has no knowledge of whether the price calculator runs in-process or on a remote host. From this point on, switching between monolith and microservice is purely a configuration change.
 
 ## Step 7. Run as a microservice
 
 Stop the monolith container, rebuild the image with the updated code, and run the billing service pointing at the remote price calculator.
 
-> In `GRAFT_CONFIG`, `name=` is the Graft's internal name (for this sample often `graft.composer.energyplatform`) — not the hyphenated Composer package id. Copy it from Vision or the generated `GraftConfig` in the package.
+> In `GRAFT_CONFIG`, `name=` is the package Vision published, `graft-packagist-example/price-calculator`.
 
 ```bash
 docker stop energy_platform
 docker rm energy_platform
 docker build --no-cache --pull -t php-energy-platform:test .
 docker run -d --network graftcode_demo \
-  -e GRAFT_CONFIG="name=graft.composer.energyplatform;host=ws://price_calculator:90/ws;runtime=php;modules=/usr/app/src" \
+  -e GRAFT_CONFIG="name=graft-packagist-example/price-calculator;host=ws://price_calculator:90/ws;runtime=php;modules=/usr/app/src" \
   -p 80:80 \
   --name energy_platform php-energy-platform:test
 ```
@@ -241,7 +290,7 @@ Want to go back to a monolith? Stop and restart with `host=inMemory` instead:
 docker stop energy_platform
 docker rm energy_platform
 docker run -d \
-  -e GRAFT_CONFIG="name=graft.composer.energyplatform;host=inMemory;runtime=php;modules=/usr/app/src" \
+  -e GRAFT_CONFIG="name=graft-packagist-example/price-calculator;host=inMemory;runtime=php;modules=/usr/app/src" \
   -p 80:80 \
   --name energy_platform php-energy-platform:test
 ```
@@ -250,10 +299,10 @@ Compare the two configurations side by side:
 
 ```text
 # Monolith (in-process)
-name=graft.composer.energyplatform;host=inMemory;runtime=php;modules=/usr/app/src
+name=graft-packagist-example/price-calculator;host=inMemory;runtime=php;modules=/usr/app/src
 
 # Microservice (remote)
-name=graft.composer.energyplatform;host=ws://price_calculator:90/ws;runtime=php;modules=/usr/app/src
+name=graft-packagist-example/price-calculator;host=ws://price_calculator:90/ws;runtime=php;modules=/usr/app/src
 ```
 
 `GRAFT_CONFIG` owns the topology — same Docker image, same business logic, one environment variable. Switch back and forth as often as you need.
@@ -266,7 +315,7 @@ Switch back to microservice mode to verify the call is truly remote:
 docker stop energy_platform
 docker rm energy_platform
 docker run -d --network graftcode_demo \
-  -e GRAFT_CONFIG="name=graft.composer.energyplatform;host=ws://price_calculator:90/ws;runtime=php;modules=/usr/app/src" \
+  -e GRAFT_CONFIG="name=graft-packagist-example/price-calculator;host=ws://price_calculator:90/ws;runtime=php;modules=/usr/app/src" \
   -p 80:80 \
   --name energy_platform php-energy-platform:test
 ```

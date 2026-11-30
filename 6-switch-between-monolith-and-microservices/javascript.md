@@ -144,7 +144,7 @@ Now that the price calculator runs on its own gateway, install its **Graft** —
 From Graftcode Vision at [http://localhost:90/GV](http://localhost:90/GV), select **npm** and copy the generated install command. Note that the `--registry` address shown in your Graftcode Vision interface may be different than the example provided below.
 
 ```bash
-npm install --registry https://grft.dev/54ee6507-ca20-48c0-8c31-7248fac7faf6__free @graft/npm-price-calculator@1.0.0
+npm install --registry https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode @graft/npm-price-calculator@1.0.0
 ```
 
 > The exact package name and registry URL are shown in Graftcode Vision — copy them from there.

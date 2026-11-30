@@ -47,6 +47,20 @@ This is a plain C# class - no attributes, no frameworks, no special annotations.
 
 ## Step 3. Host it with Graftcode Gateway
 
+**If `dotnet publish` fails with NU1301.** A NuGet config outside this project is adding a feed this restore cannot reach. The tutorial still works. The image build publishes inside a clean SDK container, which does not read that config. To publish on your machine, add `nuget.config` in this folder. `<clear />` drops inherited feeds. Listing nuget.org without it leaves the broken feed in place.
+
+Create `nuget.config`.
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />
+  </packageSources>
+</configuration>
+```
+
 Create a `Dockerfile` in the project root:
 
 ```dockerfile

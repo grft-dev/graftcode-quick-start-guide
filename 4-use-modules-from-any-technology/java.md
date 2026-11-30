@@ -50,7 +50,7 @@ Create a `pom.xml`:
     <repositories>
         <repository>
             <id>graftcode</id>
-            <url>https://grft.dev/maven2</url>
+            <url>https://grft.dev/maven2/01a208a9-9904-791b-a9ef-33031fe00510__graftcode</url>
         </repository>
     </repositories>
 
@@ -68,17 +68,32 @@ Create a `pom.xml`:
 
 For this example we'll use a Python currency converter from PyPI ([sdncenter-currency-converter](https://pypi.org/project/sdncenter-currency-converter/)), but the same approach works with any module from a supported repository - `npm`, `PyPI`, `Maven` or `NuGet`.
 
-Run following command to checkout selected python module to local directory. We need it as we will run it within same process:
+**If Hypertube reports "Cannot find Python" (006).** `python` on `PATH` is the Microsoft Store alias. Point this session at the classic install and add that directory to `PATH`. The path below is the default for Python 3.13. Change it if yours differs.
 
-```bash
-python -m pip install sdncenter-currency-converter --target ./
+**PowerShell:**
+
+```powershell
+$env:HYPERTUBE_PYTHON_RUNTIME_PATH="$env:LOCALAPPDATA\Programs\Python\Python313\python313.dll"
+$env:PATH = "$env:LOCALAPPDATA\Programs\Python\Python313;" + $env:PATH
 ```
+
+**If Hypertube cannot find `currency_converter.converter`.** It loads that name next to the project. The `pip --target` folder is not that name. Install the package under `resources/pypi`, then link `currency_converter.converter` to the `currency_converter` folder inside it.
 
 The dependencies declared in `pom.xml` above install a **Graft** - a strongly-typed Java client generated from the module. You import and call it like any other Maven dependency, regardless of which technology the module was originally written in.
 
-Download the dependencies:
+**PowerShell:**
+
+```powershell
+python -m pip install sdncenter-currency-converter --target ./resources/pypi/sdncenter-currency-converter
+New-Item -ItemType Junction -Path currency_converter.converter -Target resources\pypi\sdncenter-currency-converter\currency_converter
+mvn dependency:resolve -q
+```
+
+**Bash (macOS / Linux):**
 
 ```bash
+python -m pip install sdncenter-currency-converter --target ./resources/pypi/sdncenter-currency-converter
+ln -s resources/pypi/sdncenter-currency-converter/currency_converter currency_converter.converter
 mvn dependency:resolve -q
 ```
 

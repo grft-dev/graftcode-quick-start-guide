@@ -38,7 +38,7 @@ Graftcode Vision shows all public classes and methods exposed by the remote serv
 Open [Graftcode Vision](https://g-d-ca-polc-demo-ecbe-01.nicedesert-fa74799d.polandcentral.azurecontainerapps.io), pick `PyPI`, and copy the generated install command.
 
 ```bash
-python -m pip install --extra-index-url https://grft.dev/simple/4b4e411f-60a0-4868-b8a6-46f5dee07448__free graft-nuget-energypriceservice==1.2.0
+python -m pip install --extra-index-url https://grft.dev/simple/01a208a9-9904-791b-a9ef-33031fe00510__graftcode graft-nuget-energypriceservice==1.3.0
 ```
 
 This adds the generated strongly-typed client for the remote service to your project.

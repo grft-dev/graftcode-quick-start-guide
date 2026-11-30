@@ -40,7 +40,7 @@ Open [Graftcode Vision](https://g-d-ca-polc-demo-ecbe-01.nicedesert-fa74799d.pol
 Add a `Gemfile` that pulls the Graft from the registry URL Vision shows. **Copy the complete `gem` line from Vision** when you connect to your own gateway. For this tutorial’s public **EnergyPriceService** (.NET-hosted) sample, the RubyGems package is:
 
 ```bash
-gem install graft-nuget-energypriceservice -v "1.3.0" --source https://grft.dev/d7bfad98-62f3-4b23-bf7b-b732fc9baf18__free
+gem install graft-nuget-energypriceservice -v "1.3.0" --source https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode
 ```
 
 With Bundler, use the same registry, gem name, and version:
@@ -50,7 +50,7 @@ With Bundler, use the same registry, gem name, and version:
 
 source "https://rubygems.org"
 
-source "https://grft.dev/d7bfad98-62f3-4b23-bf7b-b732fc9baf18__free" do
+source "https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode" do
   gem "graft-nuget-energypriceservice", "1.3.0"
 end
 ```

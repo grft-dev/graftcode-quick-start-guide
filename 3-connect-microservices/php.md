@@ -53,7 +53,7 @@ Example shape (replace package id, version, and `repositories.url` with Vision):
     "repositories": [
         {
             "type": "composer",
-            "url": "https://grft.dev/composer/<project-key>__free"
+            "url": "https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode"
         }
     ],
     "scripts": {
@@ -66,6 +66,21 @@ Example shape (replace package id, version, and `repositories.url` with Vision):
         ]
     }
 }
+```
+
+The SDK install needs `ffi`, `zip`, `curl`, `openssl`, and `mbstring`. `ffi.enable` has to be on.
+
+> **If Composer cannot load ext-zip or ext-ffi**
+>
+> Run `php --ini` and open that file. Uncomment `;extension=zip` and `;extension=ffi`, then check with `php -m`. On macOS or Linux, install the zip and ffi extensions for that PHP if those lines are absent.
+
+```ini
+extension=ffi
+extension=zip
+extension=curl
+extension=openssl
+extension=mbstring
+ffi.enable=true
 ```
 
 ```bash

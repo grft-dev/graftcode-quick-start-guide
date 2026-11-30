@@ -294,7 +294,7 @@ Replace the local `com.example:price-calculator` dependency with the Graft. Put 
     <repositories>
         <repository>
             <id>graftcode</id>
-            <url>https://grft.dev/maven2/0c6395f3-4810-4756-936e-6fb5a8a579a0__free</url>
+            <url>https://grft.dev/maven2/01a208a9-9904-791b-a9ef-33031fe00510__graftcode</url>
         </repository>
     </repositories>
 
@@ -316,7 +316,7 @@ Replace the local `com.example:price-calculator` dependency with the Graft. Put 
 
 You can also drop the `mvn install` of the local `price-calculator` project from the billing Dockerfile once billing depends only on the Graft.
 
-Update the root `Dockerfile` so the generated Graft JAR lands on Gateway's module path (copy it into `target/` after `mvn package`):
+Update the root `Dockerfile` so the generated Graft JAR lands on Gateway's module path. `mvn dependency:copy` writes it to `/usr/app/libs`, and `gg` loads that JAR next to the platform JAR:
 
 ```dockerfile
 FROM maven:3.9-eclipse-temurin-21
@@ -326,16 +326,20 @@ WORKDIR /usr/app
 COPY . /usr/app/
 
 RUN mvn package -q
-RUN mvn dependency:copy -Dartifact=graft.maven.com.example:price-calculator:1.0.0 -DoutputDirectory=/usr/app/target -q
+RUN mvn dependency:copy -Dartifact=graft.maven.com.example:price-calculator:1.0.0 -DoutputDirectory=/usr/app/libs -q
 
 RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb
 
 EXPOSE 80
 
-CMD ["gg", "--modules", "/usr/app/target/energy-platform-1.0.0.jar"]
+CMD ["gg", "--modules", "/usr/app/target/energy-platform-1.0.0.jar,/usr/app/libs/price-calculator-1.0.0.jar"]
 ```
 
-Use the exact `groupId:artifactId:version` from Vision in the `dependency:copy` line. Without the Graft JAR in `target/`, `GraftConfig` fails at runtime when `GRAFT_CONFIG` points at a remote host.
+Without the Graft JAR, `gg` does not see `graft.maven.price_calculator.GraftConfig`.
+
+**If `calculateBill` throws `Cannot handle exception from called technology`.** The calculator is on the module list and `kwhUsed` is the argument name. The call can still fail with that exception.
+
+Use the exact `groupId:artifactId:version` from Vision in the `dependency:copy` line.
 
 Update `src/main/java/energy/BillingService.java` to use the Graft instead of the direct reference:
 

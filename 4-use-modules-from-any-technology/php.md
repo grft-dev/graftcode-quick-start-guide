@@ -29,7 +29,11 @@ cd php-dotnet-module-demo
 
 ## Step 2. Install a module from another technology
 
-For this example we'll use a .NET sample library from NuGet (`sdnTestSimpleCar` / `SimpleCar`), but the same approach works with any module from a supported repository - `npm`, `PyPI`, `Maven` or `NuGet`.
+Composer installs a typed Graft for the NuGet package `grft-test-simple-car-e2e`. The same approach works with any module from a supported repository - `npm`, `PyPI`, `Maven` or `NuGet`. Package 0.2.1 does not contain `grft-test-simple-car-e2e.dll`. Copy that file into the project directory. Without it, the call fails because the file is missing. PHP needs `ext-zip` and `ext-ffi` for the Hypertube post-install scripts. Without `ext-zip`, `extract-zip-packages.php` stops and does not unpack the SDK binaries.
+
+> **If Composer cannot load ext-zip or ext-ffi**
+>
+> Run `php --ini` and open that file. Uncomment `;extension=zip` and `;extension=ffi`, then check with `php -m`. On macOS or Linux, install the zip and ffi extensions for that PHP if those lines are absent.
 
 Create `composer.json`:
 
@@ -38,13 +42,13 @@ Create `composer.json`:
     "name": "example/dotnet-module-demo",
     "require": {
         "php": "^7.4 || ^8.0",
-        "hypertube/php-sdk": "*",
-        "graft/nuget-sdntestsimplecar": "0.1.0"
+        "graftcode/hypertube-php-sdk": "*",
+        "graft-nuget/grft-test-simple-car-e2e": "0.2.1"
     },
     "repositories": [
         {
             "type": "composer",
-            "url": "https://grft.dev/composer"
+            "url": "https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode"
         }
     ],
     "scripts": {
@@ -102,19 +106,21 @@ declare(strict_types=1);
 
 require __DIR__ . "/vendor/autoload.php";
 
-use Graft\Nuget\SdnTestSimpleCar\GraftConfig;
-use Graft\Nuget\SdnTestSimpleCar\SimpleCar;
+use Graft\Nuget\GrftTestSimpleCarE2e\GraftConfig;
+use Graft\Nuget\grftTestSimpleCar\SimpleCar;
 
 GraftConfig::$host = 'inMemory';
 
 $car = new SimpleCar('Toyota', 'Corolla', 2022, 'car-001');
 
 echo $car->toString(), PHP_EOL;
-echo 'Running: ', $car->isRunning() ? 'true' : 'false', PHP_EOL;
+echo 'Running: ', $car->getIsRunning() ? 'true' : 'false', PHP_EOL;
 
 $car->start();
-echo 'Running: ', $car->isRunning() ? 'true' : 'false', PHP_EOL;
+echo 'Running: ', $car->getIsRunning() ? 'true' : 'false', PHP_EOL;
 ```
+
+The Graft archive does not contain `grft-test-simple-car-e2e.dll`. `inMemory` looks for that file next to the project.
 
 Run it:
 
@@ -122,7 +128,7 @@ Run it:
 php main.php
 ```
 
-Prefer property and method names from the installed Graft package or Vision - generated clients may use camelCase (`toString`, `isRunning`) even when the .NET API uses PascalCase.
+Prefer property and method names from the installed Graft package or Vision - generated clients may use camelCase (`toString`, `getIsRunning`) even when the .NET API uses PascalCase.
 
 You should see the car description and running state printed in your terminal. `SimpleCar` comes from a .NET NuGet package, but your code reads like a regular method call - no HTTP request, no response parsing, no serialization. `GraftConfig::$host = "inMemory"` tells Graftcode to load and execute the .NET assembly inside the same process.
 

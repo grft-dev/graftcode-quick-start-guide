@@ -29,11 +29,10 @@ cd py-js-module-demo
 
 ## Step 2. Install a module from another technology
 
-For this example we'll use a .NET sample library from NuGet (`sdnTestSimpleCar` / `SimpleCar`), but the same approach works with any module from a supported repository - `npm`, `PyPI`, `Maven` or `NuGet`.
-
+For this example we'll use the NuGet package `grft-test-simple-car-e2e` (`SimpleCar`), but the same approach works with any module from a supported repository - `npm`, `PyPI`, `Maven` or `NuGet`. Package 0.2.1 does not contain `grft-test-simple-car-e2e.dll`. Copy that file into the project directory. Without it, the call fails because the file is missing.
 
 ```bash
-python -m pip install --extra-index-url https://grft.dev/simple graft-nuget-sdnTestSimpleCar==0.1.0
+python -m pip install --extra-index-url https://grft.dev/simple/01a208a9-9904-791b-a9ef-33031fe00510__graftcode graft-nuget-grft-test-simple-car-e2e==0.2.1
 ```
 
 This installs a **Graft** - a strongly-typed Python client generated from the module. You import and call it like any other pip package, regardless of which technology the module was originally written in.
@@ -68,7 +67,8 @@ Create `main.py`:
 
 ```python
 import os
-from graft_nuget_sdntestsimplecar.sdn_vehicle_test.simple_car import SimpleCar, GraftConfig
+from graft_nuget_grft_test_simple_car_e2e.grft_test_simple_car.simple_car import SimpleCar
+from graft_nuget_grft_test_simple_car_e2e.graft_config import GraftConfig
 
 GraftConfig.host = "inMemory"
 
@@ -82,6 +82,8 @@ car.start()
 print("Running:", car.is_running, flush=True)
 os._exit(0)
 ```
+
+The Graft archive does not contain `grft-test-simple-car-e2e.dll`. `inMemory` looks for that file next to the project.
 
 Run it:
 
