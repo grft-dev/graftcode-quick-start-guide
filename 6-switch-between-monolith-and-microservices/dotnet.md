@@ -98,6 +98,36 @@ Open [http://localhost:80/GV](http://localhost:80/GV) and try calling `BillingSe
 
 At this point, everything runs inside **one container** — both classes share a single process and a single DLL. This is your monolith.
 
+### Host the monolith from the console
+
+Publish the single-project DLL and listen on **port 8080**. Vision: [http://localhost:8080/GV](http://localhost:8080/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+dotnet publish -c Release -o ./publish
+iwr https://grft.dev/get | iex
+.\gg.exe --modules ./publish/EnergyPlatform.dll --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+dotnet publish -c Release -o ./publish
+curl -fsSL https://grft.dev/get | sh
+./gg --modules ./publish/EnergyPlatform.dll --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+dotnet publish -c Release -o ./publish
+curl -fsSL https://grft.dev/get | sh
+./gg --modules ./publish/EnergyPlatform.dll --port 8080
+```
+```
+
 ## Step 5. Extract the price calculator into its own module
 
 Before deploying the price calculator as a separate service, extract it into its own project. This turns the single-project monolith into a **modular monolith** — two assemblies that still run together in one container, but can be deployed independently.
@@ -239,6 +269,26 @@ docker run -d --network graftcode_demo -p 90:90 -p 91:91 -p 9092:9092 --name pri
 ```
 
 Open [http://localhost:90/GV](http://localhost:90/GV) — the price calculator is now an independent service with its own Graftcode Vision. You can see `EnergyPriceCalculator.GetPrice` listed with its return type. (This gateway uses `--port 90` for the primary listener and `--httpPort 91` for the second HTTP stack; Vision is also on **90** at `/GV`.)
+
+### Host the price calculator from the console
+
+After the modular split (Step 5), publish only `EnergyPriceCalculator` and listen on **8090** / **8091**:
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+dotnet publish EnergyPriceCalculator/EnergyPriceCalculator.csproj -c Release -o ./publish-pc
+.\gg.exe --modules ./publish-pc/EnergyPriceCalculator.dll --port 8090 --httpPort 8091
+```
+
+#### Bash (Linux) / macOS (zsh or bash)
+
+```bash
+dotnet publish EnergyPriceCalculator/EnergyPriceCalculator.csproj -c Release -o ./publish-pc
+./gg --modules ./publish-pc/EnergyPriceCalculator.dll --port 8090 --httpPort 8091
+```
+```
 
 ## Step 8. Connect the billing service through a Graft
 

@@ -10,13 +10,13 @@ Turn a Ruby library into a remotely callable backend service using Graftcode Gat
 ### What You'll See
 
 - Create a small Ruby class with public class methods.
-- Host it through Graftcode Gateway using Docker.
+- Host it through Graftcode Gateway with Docker, or from a local terminal.
 - Explore the exposed methods in Graftcode Vision - your service is now accessible from any app as a strongly-typed client.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
-- [Ruby](https://www.ruby-lang.org/en/downloads/) and [Bundler](https://bundler.io/) only if you run the RubyGems consumer locally - Docker alone is enough to build and host the service
+- [Docker](https://docs.docker.com/get-docker/) installed and running — only for the Docker path below
+- [Ruby](https://www.ruby-lang.org/en/downloads/) 3.2 or newer and [Bundler](https://bundler.io/) — required to host from the console, and to run the RubyGems consumer locally. Docker alone is enough when you stay on the container path. Ruby must be a **shared** build (a `.dll`, `libruby.so`, or `libruby.dylib`), because Gateway loads that library in-process.
 
 ## Step 1. Create a project folder
 
@@ -116,9 +116,49 @@ docker run -d -p 80:80 --name graftcode_demo_ruby myenergyservice-ruby:test
 
 Your Ruby service is now running and exposed through Graftcode Gateway.
 
+### Host it from the console
+
+The same `gg . --runtime ruby` command runs on your machine. Install Graftcode Gateway into the project folder, point `HYPERTUBE_RUBY_RUNTIME_PATH` at the Ruby **shared library** (the library file, for example `x64-ucrt-ruby340.dll` — the `ruby` executable is not enough), then start Gateway. These samples listen on **port 8080**, which a normal user session can bind. The Docker sample above keeps the default port **80**.
+
+After a console start, open Vision at [http://localhost:8080/GV](http://localhost:8080/GV) and set `GraftConfig.host` to `ws://localhost:8080/ws`.
+
+The Ruby one-liner asks whichever `ruby` is on your `PATH` for that library. On Windows the DLL is usually in `bin`. On Linux and macOS it is usually under `lib`.
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+$rubyLib = ruby -rrbconfig -e "c = RbConfig::CONFIG; so = c['LIBRUBY_SO']; candidates = [File.join(c['libdir'], so), File.join(c['bindir'], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)"
+$env:HYPERTUBE_RUBY_RUNTIME_PATH = $rubyLib
+
+bundle install
+iwr https://grft.dev/get | iex
+.\gg.exe . --runtime ruby --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+
+bundle install
+curl -fsSL https://grft.dev/get | sh
+./gg . --runtime ruby --port 8080
+```
+#### macOS (zsh or bash)
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+
+bundle install
+curl -fsSL https://grft.dev/get | sh
+./gg . --runtime ruby --port 8080
+```
+```
+
 ## Step 4. Explore the service in Graftcode Vision
 
-Open [http://localhost:80/GV](http://localhost:80/GV) in your browser.
+Open Graftcode Vision on the port Gateway is using: [http://localhost:80/GV](http://localhost:80/GV) for the Docker sample, or [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample.
 
 You will see all public methods from your Ruby class - their names, parameter types, and return types. Graftcode Vision also provides:
 
@@ -129,10 +169,28 @@ You will see all public methods from your Ruby class - their names, parameter ty
 
 Everything above works without any account - perfect for learning and local development. When you're ready for real-world usage, create a free account at [portal.graftcode.com](https://portal.graftcode.com), set up a project, and copy its **Project Key**.
 
-Then pass the key when starting your gateway:
+Then pass the key when starting your gateway.
+
+Docker:
 
 ```dockerfile
 CMD ["gg", ".", "--runtime", "ruby", "--projectKey", "YOUR_PROJECT_KEY"]
+```
+
+Console — same flag, on the port from the sample you started. Set `HYPERTUBE_RUBY_RUNTIME_PATH` in that terminal first, as in Step 3.
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+.\gg.exe . --runtime ruby --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
+
+#### Bash (Linux) / macOS (zsh or bash)
+
+```bash
+./gg . --runtime ruby --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
 ```
 
 A Project Key gives you:
@@ -147,7 +205,7 @@ A Project Key gives you:
 Your service is now accessible from any application. From Graftcode Vision, select **RubyGems**, copy the generated `gem install` command, and add the gem to a `Gemfile` or install it locally. That installs a **Graft**: a strongly-typed client that lets any app call your service methods directly.
 
 > **Test the Graft locally with a Ruby consumer**  
-> This step shows a call snippet only. To wire a full Bundler project (`Gemfile`, registry `source` block, `bundle install`, and `require`), follow **[Connect Microservices — Ruby, Step 3: Install the Graft](../3-connect-microservices/ruby.md#step-3-install-the-graft)**. Use the **RubyGems install command, registry URL, and gem name from Vision at [http://localhost:80/GV](http://localhost:80/GV)** after Step 4 above — not the hosted demo URLs in that tutorial. Set `GraftConfig.host` to your gateway WebSocket endpoint (for this tutorial, typically `ws://localhost:80/ws`). Prefer `require` names from Vision or the installed gem, not only the example below.
+> This step shows a call snippet only. To wire a full Bundler project (`Gemfile`, registry `source` block, `bundle install`, and `require`), follow **[Connect Microservices — Ruby, Step 3: Install the Graft](../3-connect-microservices/ruby.md#step-3-install-the-graft)**. Use the **RubyGems install command, registry URL, and gem name from Vision** after Step 4 above — [http://localhost:80/GV](http://localhost:80/GV) for the Docker sample, [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample — not the hosted demo URLs in that tutorial. Set `GraftConfig.host` to your gateway WebSocket endpoint (`ws://localhost:80/ws` or `ws://localhost:8080/ws`). Prefer `require` names from Vision or the installed gem, not only the example below.
 
 After `bundle install` or `gem install`, set the host **before the first call** (see [Configure Graft invocation](https://academy.dev.graftcode.com/documentation)):
 
@@ -181,11 +239,11 @@ Exposing backend logic for remote consumption typically requires:
 ### With Graftcode
 
 - Write your business logic as plain public class methods - no frameworks, no routes, no specs
-- Run it on Graftcode Gateway with one Dockerfile
+- Run it on Graftcode Gateway with one Dockerfile, or with one local `gg` command
 - Consumers install a typed Graft via RubyGems (or another manager) and call methods directly
 - When you add or change a method, consumers update with one command - like any other dependency
 
-> Your Ruby library is now a fully accessible backend service - with one Dockerfile and two commands. Any public method you add is instantly discoverable and callable from any language and any platform. No endpoint design, no client SDK maintenance, no integration glue.
+> Your Ruby library is now a fully accessible backend service - with one Dockerfile, or with `gg` from the terminal. Any public method you add is instantly discoverable and callable from any language and any platform. No endpoint design, no client SDK maintenance, no integration glue.
 
 ![Old Way vs Graftcode](../assets/BackendOldWayNewWay.png)
 

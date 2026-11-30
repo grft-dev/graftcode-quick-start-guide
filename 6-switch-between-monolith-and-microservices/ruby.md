@@ -10,15 +10,15 @@ Start with two Ruby classes in a single project running as a monolith, then extr
 ### What You'll See
 
 - Create two Ruby classes in the same project — a price calculator and a billing service that calls it directly.
-- Host both in a single container as a monolith.
+- Host both in a single container or a single local Gateway process as a monolith.
 - Extract the price calculator into its own container as a standalone microservice.
 - Connect the billing service through a Graft.
 - Switch between monolith and microservice by changing one environment variable — no code changes from that point on.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
-- [Ruby](https://www.ruby-lang.org/en/downloads/) and [Bundler](https://bundler.io/) installed locally (for `bundle` commands)
+- [Docker](https://docs.docker.com/get-docker/) installed and running — for the container walkthrough below
+- [Ruby](https://www.ruby-lang.org/en/downloads/) 3.2 or newer and [Bundler](https://bundler.io/) — for console hosting, `bundle install`, and Graft wiring. Ruby must be a **shared** build when you run Gateway locally.
 
 ## Step 1. Create a project folder
 
@@ -130,6 +130,43 @@ docker run -d -p 80:80 --name energy_platform ruby-energy-platform:test
 
 `gg` (Graftcode Gateway) scans the gem project under `/usr/app`, discovers both classes, and exposes their public class methods. Open [http://localhost:80/GV](http://localhost:80/GV) and invoke `BillingService.calculate_bill` — both classes show up because everything runs in one process.
 
+### Host the monolith from the console
+
+From the project root (`ruby-energy-platform`), install Gateway once, set `HYPERTUBE_RUBY_RUNTIME_PATH`, then expose **both** classes on **port 8080** (Docker above uses **80**). Vision: [http://localhost:8080/GV](http://localhost:8080/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+$rubyLib = ruby -rrbconfig -e "c = RbConfig::CONFIG; so = c['LIBRUBY_SO']; candidates = [File.join(c['libdir'], so), File.join(c['bindir'], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)"
+$env:HYPERTUBE_RUBY_RUNTIME_PATH = $rubyLib
+
+bundle install
+iwr https://grft.dev/get | iex
+.\gg.exe . --runtime ruby --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+
+bundle install
+curl -fsSL https://grft.dev/get | sh
+./gg . --runtime ruby --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+
+bundle install
+curl -fsSL https://grft.dev/get | sh
+./gg . --runtime ruby --port 8080
+```
+```
+
 ## Step 5. Extract the price calculator as a separate microservice
 
 Create `Dockerfile.priceCalculator`:
@@ -166,9 +203,40 @@ docker run -d --network graftcode_demo -p 90:90 -p 91:91 -p 9092:9092 --name pri
 
 Open [http://localhost:90/GV](http://localhost:90/GV) — only `EnergyPriceCalculator` is published on this Gateway instance. (This gateway uses `--port 90` for the primary listener and `--httpPort 91` for the second HTTP stack; Vision is also on **90** at `/GV`.)
 
+### Host the price calculator from the console
+
+Run this in a **second terminal** from the same project root while the monolith Gateway from Step 4 is stopped (only one process should own the gem root at a time until you split topologies with `GRAFT_CONFIG`). Console samples use **8090** / **8091** instead of Docker **90** / **91**. Vision: [http://localhost:8090/GV](http://localhost:8090/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+$rubyLib = ruby -rrbconfig -e "c = RbConfig::CONFIG; so = c['LIBRUBY_SO']; candidates = [File.join(c['libdir'], so), File.join(c['bindir'], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)"
+$env:HYPERTUBE_RUBY_RUNTIME_PATH = $rubyLib
+
+.\gg.exe . --runtime ruby --types EnergyPriceCalculator --port 8090 --httpPort 8091
+```
+
+#### Bash (Linux)
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+
+./gg . --runtime ruby --types EnergyPriceCalculator --port 8090 --httpPort 8091
+```
+
+#### macOS (zsh or bash)
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+
+./gg . --runtime ruby --types EnergyPriceCalculator --port 8090 --httpPort 8091
+```
+```
+
 ## Step 6. Connect the billing service through a Graft
 
-From Vision at [http://localhost:90/GV](http://localhost:90/GV), choose **RubyGems** and copy the `gem install` / Bundler snippet.
+From Vision at [http://localhost:90/GV](http://localhost:90/GV) (Docker) or [http://localhost:8090/GV](http://localhost:8090/GV) (console), choose **RubyGems** and copy the `gem install` / Bundler snippet.
 
 Merge that gem into the root `Gemfile` next to `gemspec` (illustration only — **paste Vision's `source` + `gem` lines**):
 
@@ -233,6 +301,42 @@ docker run -d --network graftcode_demo -e GRAFT_CONFIG="name=graft.rubygems.ener
 
 Call `BillingService.calculate_bill` from [http://localhost:80/GV](http://localhost:80/GV) — results match the monolith, but price selection now crosses the network.
 
+### Run as a microservice from the console
+
+Keep the price-calculator Gateway from Step 5 running on **8090**. In another terminal, set `GRAFT_CONFIG` and start the billing Gateway on **8080**:
+
+```multi
+**PowerShell (Windows):**
+
+```powershell
+$rubyLib = ruby -rrbconfig -e "c = RbConfig::CONFIG; so = c['LIBRUBY_SO']; candidates = [File.join(c['libdir'], so), File.join(c['bindir'], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)"
+$env:HYPERTUBE_RUBY_RUNTIME_PATH = $rubyLib
+$env:GRAFT_CONFIG = "name=graft.rubygems.energy_platform;host=ws://localhost:8090/ws;runtime=ruby;modules=."
+
+.\gg.exe . --runtime ruby --port 8080
+```
+
+**Bash (Linux):**
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+export GRAFT_CONFIG="name=graft.rubygems.energy_platform;host=ws://localhost:8090/ws;runtime=ruby;modules=."
+
+./gg . --runtime ruby --port 8080
+```
+
+**macOS (zsh or bash):**
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+export GRAFT_CONFIG="name=graft.rubygems.energy_platform;host=ws://localhost:8090/ws;runtime=ruby;modules=."
+
+./gg . --runtime ruby --port 8080
+```
+```
+
+Open [http://localhost:8080/GV](http://localhost:8080/GV) and call `BillingService.calculate_bill`. Copy the exact `name=` segment from Vision if it differs from the illustration above.
+
 ## Step 8. Switch back to monolith
 
 ```bash
@@ -252,6 +356,26 @@ name=graft.rubygems.energy_platform;host=ws://price_calculator:90/ws;runtime=rub
 ```
 
 `GRAFT_CONFIG` owns the topology — same image, same Ruby source, one environment variable.
+
+### Switch back to monolith from the console
+
+Stop the price-calculator Gateway on **8090**, then start a single Gateway on **8080** with in-memory Graft routing:
+
+**PowerShell (Windows):**
+
+```powershell
+$env:GRAFT_CONFIG = "name=graft.rubygems.energy_platform;host=inmemory;runtime=ruby;modules=."
+.\gg.exe . --runtime ruby --port 8080
+```
+
+**Bash (Linux) / macOS (zsh or bash):**
+
+```bash
+export GRAFT_CONFIG="name=graft.rubygems.energy_platform;host=inmemory;runtime=ruby;modules=."
+./gg . --runtime ruby --port 8080
+```
+
+Set `HYPERTUBE_RUBY_RUNTIME_PATH` in that terminal when you open a new shell session.
 
 ## Step 9. Prove the remote call
 
@@ -274,9 +398,23 @@ docker start price_calculator
 
 The method works again without any code changes.
 
+### Prove the remote call from the console
+
+Start microservice mode (calculator on **8090**, billing on **8080** with `GRAFT_CONFIG` pointing at `ws://localhost:8090/ws`, as in Step 7). Stop only the calculator Gateway (Ctrl+C in that terminal), then call `BillingService.calculate_bill` in Vision at [http://localhost:8080/GV](http://localhost:8080/GV) — you should see a connection error. Restart the calculator Gateway; the call succeeds without code changes.
+
 ## Step 10. Run with a Project Key (recommended for real-world usage)
 
-When you graduate beyond local UUID registries, add `--projectKey` to each `gg` invocation (Dockerfile `CMD` or orchestration env) so RubyGems coordinates and MCP endpoints stay stable — see [Use a project key](https://academy.graftcode.com/documentation).
+When you graduate beyond local UUID registries, add `--projectKey` to each `gg` invocation (Dockerfile `CMD`, orchestration env, or console) so RubyGems coordinates and MCP endpoints stay stable — see [Use a project key](https://academy.graftcode.com/documentation).
+
+Console example (both gateways):
+
+```powershell
+.\gg.exe . --runtime ruby --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
+
+```bash
+./gg . --runtime ruby --types EnergyPriceCalculator --port 8090 --httpPort 8091 --projectKey "YOUR_PROJECT_KEY"
+```
 
 <collapsible title="Old Way vs New Way">
 

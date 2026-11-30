@@ -90,9 +90,36 @@ docker run -d -p 80:80 --name graftcode_mcp_demo js-ai-backend:test
 
 Your JavaScript service is now running with an MCP endpoint exposed automatically by Graftcode Gateway.
 
+### Host it from the console
+
+Install Gateway next to `package.json` and listen on **port 8080**. MCP: `http://localhost:8080/mcp`.
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+iwr https://grft.dev/get | iex
+.\gg.exe ./package.json --runtime nodejs --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+curl -fsSL https://grft.dev/get | sh
+./gg ./package.json --runtime nodejs --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+curl -fsSL https://grft.dev/get | sh
+./gg ./package.json --runtime nodejs --port 8080
+```
+```
+
 ## Step 4. Explore the service in Graftcode Vision
 
-Open [http://localhost:80/GV](http://localhost:80/GV) in your browser.
+Open [http://localhost:80/GV](http://localhost:80/GV) for Docker, or [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample.
 
 You will see all public methods from your JavaScript module - their names, parameter types, and return types. Every method listed here is also available as an MCP tool that AI agents can discover and call. Graftcode Vision also provides:
 

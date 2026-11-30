@@ -10,14 +10,14 @@ Turn a Ruby library into an MCP-compatible service that AI agents can discover a
 ### What You'll See
 
 - Create a small Ruby class with public class methods.
-- Host it through Graftcode Gateway using Docker - the gateway automatically exposes an MCP endpoint.
+- Host it through Graftcode Gateway with Docker or from a local terminal — the gateway automatically exposes an MCP endpoint.
 - Connect an AI tool (Cursor or Claude Desktop) to the MCP endpoint.
 - Ask the AI agent to call your methods - it discovers and invokes them through the Model Context Protocol.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
-- [Ruby](https://www.ruby-lang.org/en/downloads/) and [Bundler](https://bundler.io/) *(optional)* - only if you edit files outside Docker; build and Gateway run entirely in the container
+- [Docker](https://docs.docker.com/get-docker/) installed and running — only for the Docker path below
+- [Ruby](https://www.ruby-lang.org/en/downloads/) 3.2 or newer and [Bundler](https://bundler.io/) — required to host from the console, and to edit files locally. Docker alone is enough on the container path. Ruby must be a **shared** build (`.dll`, `libruby.so`, or `libruby.dylib`).
 - An AI tool with MCP support - for example [Cursor](https://cursor.com/) or [Claude Desktop](https://claude.ai/download)
 
 ## Step 1. Create a project folder
@@ -124,17 +124,54 @@ docker run -d -p 80:80 --name graftcode_mcp_demo_ruby ruby-ai-backend:test
 
 Your Ruby service now exposes MCP automatically alongside Grafts.
 
+### Host it from the console
+
+The same `gg . --runtime ruby` command runs on your machine. Install Gateway in the project folder, set `HYPERTUBE_RUBY_RUNTIME_PATH` to the Ruby **shared library**, then start Gateway. These samples use **port 8080** (no elevated bind). MCP is then at `http://localhost:8080/mcp`. The Docker sample above keeps port **80**.
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+$rubyLib = ruby -rrbconfig -e "c = RbConfig::CONFIG; so = c['LIBRUBY_SO']; candidates = [File.join(c['libdir'], so), File.join(c['bindir'], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)"
+$env:HYPERTUBE_RUBY_RUNTIME_PATH = $rubyLib
+
+bundle install
+iwr https://grft.dev/get | iex
+.\gg.exe . --runtime ruby --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+
+bundle install
+curl -fsSL https://grft.dev/get | sh
+./gg . --runtime ruby --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+export HYPERTUBE_RUBY_RUNTIME_PATH="$(ruby -e 'require "rbconfig"; c = RbConfig::CONFIG; so = c["LIBRUBY_SO"]; candidates = [File.join(c["libdir"], so), File.join(c["bindir"], so)]; print(candidates.find { |path| File.file?(path) } || candidates.first)')"
+
+bundle install
+curl -fsSL https://grft.dev/get | sh
+./gg . --runtime ruby --port 8080
+```
+```
+
 ## Step 4. Explore the service in Graftcode Vision
 
-Open [http://localhost:80/GV](http://localhost:80/GV).
+Open [http://localhost:80/GV](http://localhost:80/GV) for Docker, or [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample.
 
 You will see each public class method with parameters and return types. Those same methods are MCP tools agents can list and invoke.
 
 ## Step 5. Connect an AI tool to the MCP endpoint
 
-By default, MCP is available over HTTP on **`--port` (same as WebSocket)** — for this tutorial, `http://localhost:80/mcp`. If you expose `--httpPort` (default `81`), `http://localhost:81/mcp` works too.
+By default, MCP is available over HTTP on **`--port` (same as WebSocket)** — for this tutorial, `http://localhost:80/mcp` (Docker) or `http://localhost:8080/mcp` (console). If you expose `--httpPort` (default `81`), `http://localhost:81/mcp` works too on Docker; on console use `http://localhost:8081/mcp` only if you also pass `--httpPort 8081`.
 
-**Cursor** — add to `.cursor/mcp.json`, or **Cursor Settings → Customize → MCPs** (or **Tools & MCP → New MCP Server**). Confirm the server is enabled and reload Cursor if tools do not appear:
+**Cursor** — add to `.cursor/mcp.json`, or **Cursor Settings → Customize → MCPs** (or **Tools & MCP → New MCP Server**). Confirm the server is enabled and reload Cursor if tools do not appear. Use port **8080** after a console start, or **80** after Docker (`http://localhost:80/mcp`):
 
 ```json
 {
@@ -181,9 +218,23 @@ That maps to `EnergyPriceCalculator.calculate_bill(250)` with no hand-authored t
 
 Everything above works without any account - perfect for learning and local development. When you're ready for real-world usage, create a free account at [portal.graftcode.com](https://portal.graftcode.com), set up a project, and copy its **Project Key**.
 
+Docker:
+
 ```dockerfile
 CMD ["gg", ".", "--runtime", "ruby", "--projectKey", "YOUR_PROJECT_KEY"]
 ```
+
+Console:
+
+```powershell
+.\gg.exe . --runtime ruby --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
+
+```bash
+./gg . --runtime ruby --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
+
+Set `HYPERTUBE_RUBY_RUNTIME_PATH` in that terminal first, as in Step 3.
 
 A Project Key gives you:
 
@@ -209,6 +260,6 @@ Making backend methods callable by AI agents typically requires:
 - Run Gateway once; MCP mirrors whatever you expose to Grafts
 - Add or rename a method and agents discover it automatically on reconnect
 
-> Your Ruby library becomes AI-callable with the same Dockerfile you would already use for Grafts - no parallel MCP codebase.
+> Your Ruby library becomes AI-callable with the same Dockerfile or local `gg` command you would already use for Grafts - no parallel MCP codebase.
 
 </collapsible>

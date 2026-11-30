@@ -10,13 +10,13 @@ Turn a Groovy class into a remotely callable backend service using Graftcode Gat
 ### What You'll See
 
 - Create a small Groovy class with public methods.
-- Host it through Graftcode Gateway using Docker.
+- Host it through Graftcode Gateway with Docker, or from a local terminal.
 - Explore the exposed methods in Graftcode Vision - your service is now accessible from any app as a strongly-typed client.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
-- [JDK 21](https://adoptium.net/) and [Maven](https://maven.apache.org/download.cgi) only if you build outside Docker - the Maven base image below already provides both for `docker build`
+- [Docker](https://docs.docker.com/get-docker/) installed and running — only for the Docker path below
+- [JDK 21](https://adoptium.net/) and [Maven](https://maven.apache.org/download.cgi) — required to build the JAR and host from the console. Set `JAVA_HOME` before starting Gateway locally.
 
 ## Step 1. Create a project folder
 
@@ -135,9 +135,39 @@ docker run -d -p 80:80 --name graftcode_demo_groovy myenergyservice-groovy:test
 
 Your Groovy service is now running and exposed through Graftcode Gateway.
 
+### Host it from the console
+
+Build the JAR, install Gateway, and pass the same `--types` / `--methods` filters as Docker. Listen on **port 8080**. Vision: [http://localhost:8080/GV](http://localhost:8080/GV).
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+mvn package -q
+iwr https://grft.dev/get | iex
+.\gg.exe --modules ./target/energy-service-1.0.0.jar --types energy.EnergyPriceCalculator --methods getPrice --port 8080
+```
+
+#### Bash (Linux)
+
+```bash
+mvn package -q
+curl -fsSL https://grft.dev/get | sh
+./gg --modules ./target/energy-service-1.0.0.jar --types energy.EnergyPriceCalculator --methods getPrice --port 8080
+```
+
+#### macOS (zsh or bash)
+
+```bash
+mvn package -q
+curl -fsSL https://grft.dev/get | sh
+./gg --modules ./target/energy-service-1.0.0.jar --types energy.EnergyPriceCalculator --methods getPrice --port 8080
+```
+```
+
 ## Step 4. Explore the service in Graftcode Vision
 
-Open [http://localhost:80/GV](http://localhost:80/GV) in your browser.
+Open [http://localhost:80/GV](http://localhost:80/GV) for Docker, or [http://localhost:8080/GV](http://localhost:8080/GV) for the console sample.
 
 You will see all public methods from your Groovy class - their names, parameter types, and return types. Graftcode Vision also provides:
 
@@ -148,10 +178,28 @@ You will see all public methods from your Groovy class - their names, parameter 
 
 Everything above works without any account - perfect for learning and local development. When you're ready for real-world usage, create a free account at [portal.graftcode.com](https://portal.graftcode.com), set up a project, and copy its **Project Key**.
 
-Then pass the key when starting your gateway:
+Then pass the key when starting your gateway.
+
+Docker:
 
 ```dockerfile
-CMD ["gg", "--modules", "/usr/app/target/energy-service-1.0.0.jar", "--projectKey", "YOUR_PROJECT_KEY"]
+CMD ["gg", "--modules", "/usr/app/target/energy-service-1.0.0.jar", "--types", "energy.EnergyPriceCalculator", "--methods", "getPrice", "--projectKey", "YOUR_PROJECT_KEY"]
+```
+
+Console:
+
+```multi
+#### PowerShell (Windows)
+
+```powershell
+.\gg.exe --modules ./target/energy-service-1.0.0.jar --types energy.EnergyPriceCalculator --methods getPrice --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
+
+#### Bash (Linux) / macOS (zsh or bash)
+
+```bash
+./gg --modules ./target/energy-service-1.0.0.jar --types energy.EnergyPriceCalculator --methods getPrice --port 8080 --projectKey "YOUR_PROJECT_KEY"
+```
 ```
 
 A Project Key gives you:
