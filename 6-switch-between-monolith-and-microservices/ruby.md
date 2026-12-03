@@ -217,7 +217,7 @@ class BillingService
 end
 ```
 
-Use the exact `require` string and namespaces printed in Vision - generated Ruby typically mirrors the hosted types (for example `EnergyPriceCalculator` and `GraftConfig`). This single edit is the only code change in the tutorial; topology is now driven entirely by `GRAFT_CONFIG`, as described in [Configure Graft invocation](https://academy.graftcode.com/documentation).
+Use the exact `require` string and namespaces printed in Vision - generated Ruby typically mirrors the hosted types (for example `EnergyPriceCalculator` and `GraftConfig`). This single edit is the only code change in the tutorial; topology is now driven entirely by `GRAFT_CONFIG`, as described in [Configure Graft invocation](https://docs.graftcode.com/how-to-guides/configure-graft-invocation).
 
 > In `GRAFT_CONFIG`, `name=` matches the gem: `graft.rubygems.energy-platform_5kg1tc`. Copy that value from Vision when the suffix changes. In remote mode, `modules=price-calculator`. In `inMemory` mode, `modules=/usr/app`.
 
@@ -279,7 +279,7 @@ The method works again without any code changes.
 
 ## Step 10. Run with a Project Key (recommended for real-world usage)
 
-When you graduate beyond local UUID registries, add `--projectKey` to each `gg` invocation (Dockerfile `CMD` or orchestration env) so RubyGems coordinates and MCP endpoints stay stable — see [Use a project key](https://academy.graftcode.com/documentation).
+When you graduate beyond local UUID registries, add `--projectKey` to each `gg` invocation (Dockerfile `CMD` or orchestration env) so RubyGems coordinates and MCP endpoints stay stable — see [Use a project key](https://docs.graftcode.com/how-to-guides/use-a-portal-project-key).
 
 <collapsible title="Old Way vs New Way">
 
