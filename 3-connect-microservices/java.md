@@ -60,7 +60,7 @@ Create a `pom.xml` with the Graft dependency and the Graftcode repository. Runti
     <repositories>
         <repository>
             <id>graft-repository</id>
-            <url>https://grft.dev/maven2/4b4e411f-60a0-4868-b8a6-46f5dee07448__free</url>
+            <url>https://grft.dev/maven2/01a208a9-9904-791b-a9ef-33031fe00510__graftcode</url>
         </repository>
     </repositories>
 
@@ -68,7 +68,7 @@ Create a `pom.xml` with the Graft dependency and the Graftcode repository. Runti
         <dependency>
             <groupId>graft.nuget</groupId>
             <artifactId>energypriceservice</artifactId>
-            <version>1.2.0</version>
+            <version>1.3.0</version>
         </dependency>
     </dependencies>
 

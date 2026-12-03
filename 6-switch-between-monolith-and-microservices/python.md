@@ -85,7 +85,7 @@ RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb
 
 EXPOSE 80
 
-CMD ["gg", "--modules", "./src/"]
+CMD ["gg", "--modules", "/usr/app"]
 ```
 
 Build and run:
@@ -95,7 +95,7 @@ docker build --no-cache --pull -t py-energy-platform:test .
 docker run -d -p 80:80 --name energy_platform py-energy-platform:test
 ```
 
-`gg` (Graftcode Gateway) scans the `./src/` directory, discovers both modules, and exposes all their public methods. The **`--port` listener (default `80`) carries WebSocket traffic** (for example `ws://localhost:80/ws`) **and serves HTTP** for Graftcode Vision on the **same TCP port** (for example `http://localhost:80/GV`). Gateway also starts a **second HTTP listener on `--httpPort`** (default `81`); you can map that in Docker too, but one host port is enough for this tutorial.
+`gg` (Graftcode Gateway) reads `/usr/app`, the directory that contains `pyproject.toml`, discovers both modules, and exposes all their public methods. `./src/` and a lone calculator file fail with `No metadata source found`, because `gg` does not look for `pyproject.toml` in a parent directory. The **`--port` listener (default `80`) carries WebSocket traffic** (for example `ws://localhost:80/ws`) **and serves HTTP** for Graftcode Vision on the **same TCP port** (for example `http://localhost:80/GV`). Gateway also starts a **second HTTP listener on `--httpPort`** (default `81`); you can map that in Docker too, but one host port is enough for this tutorial.
 
 Open [http://localhost:80/GV](http://localhost:80/GV) and try calling `BillingService.calculate_bill` with a value like `250`. You'll see both `BillingService` and `EnergyPriceCalculator` listed with all their methods.
 
@@ -119,7 +119,7 @@ RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb
 EXPOSE 90
 EXPOSE 91
 
-CMD ["gg", "--modules", "/usr/app/src", "--httpPort", "91", "--port", "90", "--TCPServer", "--tcpPort=9092"]
+CMD ["gg", "--modules", "/usr/app", "--httpPort", "91", "--port", "90", "--TCPServer", "--tcpPort=9092"]
 ```
 
 Build and run the price calculator as a standalone service:
@@ -139,7 +139,7 @@ Now that the price calculator runs on its own gateway, install its **Graft** —
 From Graftcode Vision at [http://localhost:90/GV](http://localhost:90/GV), select **PyPI** and copy the generated install command. Add `--target=./lib` to that command before running it from the project root. The package name follows your hosted module coordinates (for this sample, typically `graft-pypi-energy-platform` from `pyproject.toml` `name = "energy-platform"`). The `--extra-index-url` shown in Vision may differ from the example below.
 
 ```bash
-pip install --target=./lib --extra-index-url https://grft.dev/simple/<uuid>__free graft-pypi-energy-platform==1.0.0
+pip install --target=./lib --extra-index-url https://grft.dev/simple/01a208a9-9904-791b-a9ef-33031fe00510__graftcode graft-pypi-energy-platform==1.0.0
 ```
 
 > The exact package name and registry URL are shown in Graftcode Vision — copy them from there. The `--target=./lib` flag installs packages into a local `lib/` directory so they get copied into the container alongside your project — similar to how `npm install` stores packages in `node_modules/`.
@@ -252,7 +252,7 @@ Everything above works without any account — perfect for learning and local de
 Then pass the key when starting your gateways:
 
 ```dockerfile
-CMD ["gg", "--modules", "./src/", "--projectKey", "YOUR_PROJECT_KEY"]
+CMD ["gg", "--modules", "/usr/app", "--projectKey", "YOUR_PROJECT_KEY"]
 ```
 
 A Project Key gives you:

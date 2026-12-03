@@ -80,10 +80,12 @@ This is a plain PHP class - no attributes, no frameworks, no MCP-specific annota
 
 ## Step 3. Host it with Graftcode Gateway
 
-Create a `Dockerfile` in the project root:
+Create a `Dockerfile` in the project root.
+
+Gateway loads the Thread Safe PHP embed library (`libphp.so`, `php*ts.dll`, or `libphp.dylib`) from the system library search path. The `php:8.5-zts-bookworm` image provides that library. By default, Gateway uses the first matching runtime library from that search path. To force a specific runtime library file, set `HYPERTUBE_PHP_RUNTIME_PATH` to the full path of `libphp.so`, `php*ts.dll`, or `libphp.dylib`.
 
 ```dockerfile
-FROM php:8.4-cli
+FROM php:8.5-zts-bookworm
 
 WORKDIR /usr/app
 
@@ -97,19 +99,19 @@ RUN apt-get update && apt-get install -y git unzip \
 
 EXPOSE 80
 
-CMD ["gg", "/usr/app/src"]
+CMD ["gg", "--modules", "/usr/app/src"]
 ```
 
 `gg` (Graftcode Gateway) analyzes the module path under `--modules`, discovers all public methods, and exposes them automatically — both as Grafts for app-to-app calls and as MCP tools for AI agents. On the default **`--port` (`80`)** the process handles **WebSocket** traffic (for example `ws://localhost:80/ws`) **and HTTP** for Graftcode Vision and MCP on the **same TCP port** (for example `http://localhost:80/GV` and `http://localhost:80/mcp`). Gateway also listens on **`--httpPort`** (default `81`) as a second HTTP stack — optional to map in Docker if you only need one host port.
 
 <collapsible title="🐳 Understanding the Dockerfile - click to see what each line does">
 
-- **FROM php:8.4-cli** - Uses the official PHP 8.4 CLI image as the base runtime environment.
+- **FROM php:8.5-zts-bookworm** - Uses the official Thread Safe PHP 8.5 image. Gateway loads `libphp.so` from that image.
 - **COPY . /usr/app/** - Copies your project files into the container.
 - **composer install --no-dev --optimize-autoloader** - Registers PSR-4 autoloading for your classes.
 - **RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb** - `curl` downloads the installer, `dpkg -i gg.deb` installs Graftcode Gateway, and `rm gg.deb` removes the package.
 - **EXPOSE 80** - Default `--port`: WebSocket for Graft calls **and** HTTP for Vision (`/GV`), MCP (`/mcp`), and `GET /status` on the same listener.
-- **CMD ["gg", "--modules", "/usr/app/src", "--runtime", "php"]** - Starts Graftcode Gateway against your `src/` folder. It discovers public methods and exposes them as Grafts and MCP tools.
+- **CMD ["gg", "--modules", "/usr/app/src"]** - Starts Graftcode Gateway against your `src/` folder. It discovers public methods and exposes them as Grafts and MCP tools.
 
 </collapsible>
 
@@ -189,7 +191,7 @@ Everything above works without any account - perfect for learning and local deve
 Then pass the key when starting your gateway:
 
 ```dockerfile
-CMD ["gg", "/usr/app/src", "--projectKey", "YOUR_PROJECT_KEY"]
+CMD ["gg", "--modules", "/usr/app/src", "--projectKey", "YOUR_PROJECT_KEY"]
 ```
 
 A Project Key gives you:

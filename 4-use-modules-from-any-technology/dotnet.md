@@ -31,17 +31,28 @@ cd CurrencyDemo
 
 For this example we'll use a Python currency converter from PyPI ([sdncenter-currency-converter](https://pypi.org/project/sdncenter-currency-converter/)), but the same approach works with any module from a supported repository - `npm`, `PyPI`, `Maven` or `NuGet`.
 
-```bash
-dotnet add package -s https://grft.dev/ graft.pypi.sdncenter-currency-converter
-python -m pip install sdncenter-currency-converter --target ./
-```
-
-Hypertube resolves the Python package using the dotted module path as a directory under the current working directory. After `pip install --target ./`, create a directory junction (Windows) or symlink so `currency_converter.converter` points at the installed `currency_converter` folder:
+**If Hypertube reports "Cannot find Python" (006).** `python` on `PATH` is the Microsoft Store alias. Point this session at the classic install and add that directory to `PATH`. The path below is the default for Python 3.13. Change it if yours differs.
 
 **PowerShell:**
 
 ```powershell
-cmd /c mklink /J currency_converter.converter currency_converter
+$env:HYPERTUBE_PYTHON_RUNTIME_PATH="$env:LOCALAPPDATA\Programs\Python\Python313\python313.dll"
+$env:PATH = "$env:LOCALAPPDATA\Programs\Python\Python313;" + $env:PATH
+```
+
+```bash
+dotnet add package -s https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode graft.pypi.sdncenter-currency-converter
+python -m pip install sdncenter-currency-converter --target ./
+```
+
+Hypertube resolves the Python package using the dotted module path as a directory under the current working directory. After `pip install --target ./`, create a directory junction (Windows) or symlink so `currency_converter.converter` points at the installed `currency_converter` folder.
+
+**On Windows, `ln` is not a PowerShell command.** Create a directory junction. It does not need an administrator. The link name comes first, then the folder pip created.
+
+**PowerShell:**
+
+```powershell
+New-Item -ItemType Junction -Path currency_converter.converter -Target currency_converter
 ```
 
 **Bash (macOS / Linux):**

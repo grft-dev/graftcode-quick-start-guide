@@ -29,7 +29,8 @@ mkdir py-ai-backend
 cd py-ai-backend
 ```
 
-Create module meta data file `pyproject.toml`:
+
+Create `energy_service/pyproject.toml`:
 
 ```toml
 [project]
@@ -41,7 +42,7 @@ description = "Test module for local directory analysis"
 
 ## Step 2. Write a Python module with public methods
 
-Create a file `energy_price_calculator.py`:
+Create `energy_service/energy_price_calculator.py`:
 
 ```python
 import random
@@ -69,25 +70,24 @@ FROM python:3.13-bookworm
 
 WORKDIR /usr/app
 
-COPY ./energy_price_calculator.py /usr/app/energy-service/
-COPY ./pyproject.toml /usr/app/energy-service/
+COPY ./energy_service/ /usr/app/energy_service/
 
 RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb
 
 EXPOSE 80
 
-CMD ["gg","--modules","./energy-service/"]
+CMD ["gg", "--modules", "./energy_service/"]
 ```
 
-`gg` (Graftcode Gateway) analyzes the module directory passed via `--modules` (`./energy-service/`, including your `pyproject.toml`), discovers all public methods, and exposes them automatically — both as Grafts for app-to-app calls and for static methods also as MCP tools for AI agents. On the default **`--port` (`80`)** the process handles **WebSocket** traffic (for example `ws://localhost:80/ws`) **and HTTP** for Graftcode Vision and MCP on the **same TCP port** (for example `http://localhost:80/GV` and `http://localhost:80/mcp`). Gateway also listens on **`--httpPort`** (default `81`) as a second HTTP stack — optional to map in Docker if you only need one host port.
+`gg` (Graftcode Gateway) analyzes the package directory passed via `--modules` (`./energy_service/`, including `__init__.py` and `pyproject.toml`), discovers all public methods, and exposes them automatically — both as Grafts for app-to-app calls and for static methods also as MCP tools for AI agents. On the default **`--port` (`80`)** the process handles **WebSocket** traffic (for example `ws://localhost:80/ws`) **and HTTP** for Graftcode Vision and MCP on the **same TCP port** (for example `http://localhost:80/GV` and `http://localhost:80/mcp`). Gateway also listens on **`--httpPort`** (default `81`) as a second HTTP stack — optional to map in Docker if you only need one host port.
 
 <collapsible title="🐳 Understanding the Dockerfile - click to see what each line does">
 
 - **FROM python:3.13-bookworm** - Uses the official Python 3.13 image on Debian Bookworm as the base runtime environment.
-- **COPY ./energy_price_calculator.py /usr/app/energy-service/** and **COPY ./pyproject.toml /usr/app/energy-service/** - Copies your module and project metadata into a dedicated `energy-service` folder for Gateway to analyze.
+- **COPY ./energy_service/ /usr/app/energy_service/** - Copies the package (`__init__.py`, the module, and `pyproject.toml`) into the container.
 - **RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb** - `curl` downloads the installer, `dpkg -i gg.deb` installs Graftcode Gateway, and `rm gg.deb` removes the package.
 - **EXPOSE 80** - Default `--port`: WebSocket for Graft calls **and** HTTP for Vision (`/GV`), MCP (`/mcp`), and `GET /status` on the same listener.
-- **CMD ["gg", "--modules", "./energy-service/"]** - Starts Graftcode Gateway against the `energy-service` module folder. It discovers public methods and exposes them as Grafts and MCP tools.
+- **CMD ["gg", "--modules", "./energy_service/"]** - Starts Graftcode Gateway against the `energy_service` package. It discovers public methods and exposes them as Grafts and MCP tools.
 
 </collapsible>
 
@@ -167,7 +167,7 @@ Everything above works without any account - perfect for learning and local deve
 Then pass the key when starting your gateway:
 
 ```dockerfile
-CMD ["gg","--modules","./energy-service/", "--projectKey", "YOUR_PROJECT_KEY"]
+CMD ["gg", "--modules", "./energy_service/", "--projectKey", "YOUR_PROJECT_KEY"]
 ```
 
 A Project Key gives you:

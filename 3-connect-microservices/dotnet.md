@@ -43,7 +43,9 @@ Open [Graftcode Vision](https://g-d-ca-polc-demo-ecbe-01.nicedesert-fa74799d.pol
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources>
-    <add key="graft" value="https://grft.dev/4b4e411f-60a0-4868-b8a6-46f5dee07448__free" allowInsecureConnections="true" />
+    <clear />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />
+    <add key="graft" value="https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode" allowInsecureConnections="true" />
   </packageSources>
   <packageSourceMapping>
     <packageSource key="graft">
@@ -59,7 +61,7 @@ Open [Graftcode Vision](https://g-d-ca-polc-demo-ecbe-01.nicedesert-fa74799d.pol
 ## Step 4. Install the Graft
 
 ```bash
-dotnet add package graft.nuget.energypriceservice --version 1.2.0
+dotnet add package graft.nuget.energypriceservice --version 1.3.0
 ```
 
 This adds the generated strongly-typed client for the remote service to your project.

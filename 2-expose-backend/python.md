@@ -36,11 +36,11 @@ import random
 
 class EnergyPriceCalculator:
     @staticmethod
-    def get_price() -> int:        
+    def get_price() -> int:
         return random.randint(100, 104)
 ```
 
-Create module meta data file `pyproject.toml`:
+Create `energy_service/pyproject.toml`:
 
 ```toml
 [project]
@@ -61,25 +61,24 @@ FROM python:3.13-bookworm
 
 WORKDIR /usr/app
 
-COPY ./energy_price_calculator.py /usr/app/energy-service/
-COPY ./pyproject.toml /usr/app/energy-service/
+COPY ./energy_service/ /usr/app/energy_service/
 
 RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb
 
 EXPOSE 80
 
-CMD ["gg","--modules","./energy-service/"]
+CMD ["gg", "--modules", "./energy_service/"]
 ```
 
-The key line is the last one - `gg` (Graftcode Gateway) reads the module directory passed via `--modules` (`./energy-service/`, which includes your `pyproject.toml`), discovers all public methods in your module, and exposes them automatically. The **`--port` listener (default `80`) carries WebSocket traffic** (for example `ws://localhost:80/ws`) **and serves HTTP** for Graftcode Vision, MCP, and `/status` on the **same TCP port** (for example `http://localhost:80/GV`). Gateway also starts a **second HTTP listener on `--httpPort`** (default `81`); you can map that in Docker too, but one host port is enough for this tutorial.
+The key line is the last one - `gg` (Graftcode Gateway) reads the package directory passed via `--modules` (`./energy_service/`, which includes `__init__.py` and `pyproject.toml`), discovers all public methods in your module, and exposes them automatically. The **`--port` listener (default `80`) carries WebSocket traffic** (for example `ws://localhost:80/ws`) **and serves HTTP** for Graftcode Vision, MCP, and `/status` on the **same TCP port** (for example `http://localhost:80/GV`). Gateway also starts a **second HTTP listener on `--httpPort`** (default `81`); you can map that in Docker too, but one host port is enough for this tutorial.
 
 <collapsible title="🐳 Understanding the Dockerfile - click to see what each line does">
 
 - **FROM python:3.13-bookworm** - Uses the official Python 3.13 image as the base runtime environment.
-- **COPY ./energy_price_calculator.py /usr/app/energy-service/** and **COPY ./pyproject.toml /usr/app/energy-service/** - Copies the module source and `pyproject.toml` into `/usr/app/energy-service/` inside the container.
+- **COPY ./energy_service/ /usr/app/energy_service/** - Copies the package (`__init__.py`, the module, and `pyproject.toml`) into the container.
 - **RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb** - `curl` downloads the installer, `dpkg -i gg.deb` installs Graftcode Gateway, and `rm gg.deb` removes the package.
 - **EXPOSE 80** - The default `--port`: WebSocket for Graft calls **and** HTTP for Vision (`/GV`), MCP (`/mcp`), and `GET /status` on the same listener.
-- **CMD ["gg", "--modules", "./energy-service/"]** - Runs Graftcode Gateway. `--modules` points Gateway at the module directory to analyze; it discovers public methods and makes them callable. `--modules` is optional when the same directory as `gg` contains only one target module.
+- **CMD ["gg", "--modules", "./energy_service/"]** - Runs Graftcode Gateway. `--modules` points Gateway at the package directory to analyze; it discovers public methods and makes them callable. `--modules` is optional when the same directory as `gg` contains only one target module.
 
 </collapsible>
 
@@ -108,7 +107,7 @@ Everything above works without any account - perfect for learning and local deve
 Then pass the key when starting your gateway:
 
 ```dockerfile
-CMD ["gg", "--modules", "./energy-service/", "--projectKey", "YOUR_PROJECT_KEY"]
+CMD ["gg", "--modules", "./energy_service/", "--projectKey", "YOUR_PROJECT_KEY"]
 ```
 
 A Project Key gives you:
@@ -116,6 +115,8 @@ A Project Key gives you:
 - **Stable registry URL** - consumers always find and update your Graft through a permanent address, so install commands don't change when you redeploy.
 - **Portal visibility** - see all your gateways and exposed services in one place at [gateways.graftcode.com](https://gateways.graftcode.com/).
 - **Access control** - decide who can download your Grafts using package manager authentication and permissions.
+- **Call credentials** - a Project Key does not authorize an individual call. Pass a token as a method parameter or through the generated header helpers (`SetHeaders` / `setHeaders`), and reject a missing or invalid token in the Receiver before any business effect. See [Authenticate graft calls](https://docs.graftcode.com/how-to-guides/authenticate-graft-calls) and [Authentication and authorization operations](https://docs.graftcode.com/operations/authentication-and-authorization-operations).
+- **Public types** - primitives, strings, and plain models built from those fields belong on the callable surface. Framework types the engine cannot parse (for example `List<T>`, `Stream`, `System.Type`) fail package generation with HTTP 422. See [Public surface vs implementation](https://docs.graftcode.com/core-concepts/public-surface-vs-implementation) and [Callable surface](https://docs.graftcode.com/core-concepts/callable-surface).
 - **MCP endpoint** - Graftcode Gateway automatically exposes an [MCP](https://modelcontextprotocol.io/) (Model Context Protocol) endpoint alongside your service, making your methods callable by AI agents and LLM-based tools out of the box.
 
 ## Step 6. Call it from another app

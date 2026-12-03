@@ -46,6 +46,7 @@ Create a `pom.xml`:
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 </project>
@@ -176,7 +177,7 @@ The AI agent discovers `EnergyPriceCalculator.getPrice()` through MCP and calls 
 
 The agent calls `EnergyPriceCalculator.calculateBill(...)` and returns the result. No prompt engineering, no tool definitions in your code - MCP handles discovery and invocation automatically.
 
-For **manual MCP JSON-RPC** (`tools/call`), use the parameter names from `tools/list` / `inputSchema` - do not assume they match the Java source parameter names. On current Gateway builds the Java `calculateBill(int kwhUsed)` tool exposes a single integer argument named **`arg0`** (calling with `kwhUsed` yields `NoSuchMethodException`). AI clients that read the schema (for example Cursor) pick this up automatically.
+For **manual MCP JSON-RPC** (`tools/call`), use the parameter names from `tools/list` / `inputSchema`. With `maven.compiler.parameters` set, `calculateBill` exposes the argument as **`kwhUsed`**. AI clients that read the schema (for example Cursor) pick this up automatically.
 
 ## Step 7. Run with a Project Key (recommended for real-world usage)
 

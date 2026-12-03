@@ -40,7 +40,7 @@ Open [Graftcode Vision](https://g-d-ca-polc-demo-ecbe-01.nicedesert-fa74799d.pol
 
 ```bash
 # Illustration only — copy the command from Vision, do not reuse this line verbatim if Vision differs.
-npm install --registry https://grft.dev/4b4e411f-60a0-4868-b8a6-46f5dee07448__free @graft/nuget-energypriceservice@1.2.0
+npm install --registry https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode @graft/nuget-energypriceservice@1.3.0
 ```
 
 If your project `package.json` sets `"type": "module"`, use the `import` snippet from Vision's **Configuration** tab instead of `require()` below.

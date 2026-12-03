@@ -103,7 +103,7 @@ The last line is the important one - `gg` (Graftcode Gateway) analyzes the modul
 - **RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb** - Installs the Linux `gg` package for Graftcode Gateway.
 - **ENV HYPERTUBE_RUBY_RUNTIME_PATH=/usr/local/lib/libruby.so** - Tells Hypertube where to load the Ruby runtime for cross-runtime bridges.
 - **EXPOSE 80** - The default `--port`: WebSocket for Graft calls **and** HTTP for Vision (`/GV`), MCP (`/mcp`), and `GET /status` on the same listener.
-- **CMD ["gg", ".", "--runtime", "ruby"]** - Runs Graftcode Gateway from `/usr/app` with `--runtime ruby`. The first argument is your hosted module path (the gem root, same idea as `bundle install` then hosting that folder — see [Run Gateway locally](https://academy.dev.graftcode.com/documentation)). `--modules` is optional when `gg` can infer a single target directory.
+- **CMD ["gg", ".", "--runtime", "ruby"]** - Runs Graftcode Gateway from `/usr/app` with `--runtime ruby`. The first argument is your hosted module path (the gem root, same idea as `bundle install` then hosting that folder — see [Run Gateway locally](https://docs.graftcode.com/how-to-guides/run-gateway-locally)). `--modules` is optional when `gg` can infer a single target directory.
 
 </collapsible>
 
@@ -140,6 +140,8 @@ A Project Key gives you:
 - **Stable registry URL** - consumers always find and update your Graft through a permanent address, so install commands don't change when you redeploy.
 - **Portal visibility** - see all your gateways and exposed services in one place at [gateways.graftcode.com](https://gateways.graftcode.com/).
 - **Access control** - decide who can download your Grafts using package manager authentication and permissions.
+- **Call credentials** - a Project Key does not authorize an individual call. Pass a token as a method parameter or through the generated header helpers (`SetHeaders` / `setHeaders`), and reject a missing or invalid token in the Receiver before any business effect. See [Authenticate graft calls](https://docs.graftcode.com/how-to-guides/authenticate-graft-calls) and [Authentication and authorization operations](https://docs.graftcode.com/operations/authentication-and-authorization-operations).
+- **Public types** - primitives, strings, and plain models built from those fields belong on the callable surface. Framework types the engine cannot parse (for example `List<T>`, `Stream`, `System.Type`) fail package generation with HTTP 422. See [Public surface vs implementation](https://docs.graftcode.com/core-concepts/public-surface-vs-implementation) and [Callable surface](https://docs.graftcode.com/core-concepts/callable-surface).
 - **MCP endpoint** - Graftcode Gateway automatically exposes an [MCP](https://modelcontextprotocol.io/) (Model Context Protocol) endpoint alongside your service, making your methods callable by AI agents and LLM-based tools out of the box.
 
 ## Step 6. Call it from another app
@@ -149,7 +151,7 @@ Your service is now accessible from any application. From Graftcode Vision, sele
 > **Test the Graft locally with a Ruby consumer**  
 > This step shows a call snippet only. To wire a full Bundler project (`Gemfile`, registry `source` block, `bundle install`, and `require`), follow **[Connect Microservices — Ruby, Step 3: Install the Graft](../3-connect-microservices/ruby.md#step-3-install-the-graft)**. Use the **RubyGems install command, registry URL, and gem name from Vision at [http://localhost:80/GV](http://localhost:80/GV)** after Step 4 above — not the hosted demo URLs in that tutorial. Set `GraftConfig.host` to your gateway WebSocket endpoint (for this tutorial, typically `ws://localhost:80/ws`). Prefer `require` names from Vision or the installed gem, not only the example below.
 
-After `bundle install` or `gem install`, set the host **before the first call** (see [Configure Graft invocation](https://academy.dev.graftcode.com/documentation)):
+After `bundle install` or `gem install`, set the host **before the first call** (see [Configure Graft invocation](https://docs.graftcode.com/how-to-guides/configure-graft-invocation)):
 
 ```ruby
 # frozen_string_literal: true

@@ -111,7 +111,7 @@ CMD ["gg", ".", "--runtime", "ruby"]
 - **RUN curl ... grft.dev/get/gg** - Installs Graftcode Gateway (`gg`) from the published Linux package.
 - **ENV HYPERTUBE_RUBY_RUNTIME_PATH** - Locates `libruby.so` for Hypertube's Ruby runtime bridge.
 - **EXPOSE 80** - Default `--port`: WebSocket plus HTTP for Vision, MCP, and `/status` on one listener.
-- **CMD ["gg", ".", "--runtime", "ruby"]** - Starts Graftcode Gateway against your gem project. It discovers public methods and exposes them as Grafts and MCP tools (same pattern as [Run Gateway locally](https://academy.graftcode.com/documentation)).
+- **CMD ["gg", ".", "--runtime", "ruby"]** - Starts Graftcode Gateway against your gem project. It discovers public methods and exposes them as Grafts and MCP tools (same pattern as [Run Gateway locally](https://docs.graftcode.com/how-to-guides/run-gateway-locally)).
 
 </collapsible>
 

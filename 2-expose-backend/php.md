@@ -76,10 +76,12 @@ This is a plain PHP class - no attributes, no frameworks, no special interfaces.
 
 ## Step 3. Host it with Graftcode Gateway
 
-Create a `Dockerfile` in the project root:
+Create a `Dockerfile` in the project root.
+
+Gateway loads the Thread Safe PHP embed library (`libphp.so`, `php*ts.dll`, or `libphp.dylib`) from the system library search path. The `php:8.5-zts-bookworm` image provides that library. By default, Gateway uses the first matching runtime library from that search path. To force a specific runtime library file, set `HYPERTUBE_PHP_RUNTIME_PATH` to the full path of `libphp.so`, `php*ts.dll`, or `libphp.dylib`.
 
 ```dockerfile
-FROM php:8.4-cli
+FROM php:8.5-zts-bookworm
 
 WORKDIR /usr/app
 
@@ -93,19 +95,19 @@ RUN apt-get update && apt-get install -y git unzip \
 
 EXPOSE 80
 
-CMD ["gg", "/usr/app/src"]
+CMD ["gg", "--modules", "/usr/app/src"]
 ```
 
 The key line is the last one - `gg` (Graftcode Gateway) reads the module path under `--modules`, discovers all public methods in your PHP classes, and exposes them automatically. The **`--port` listener (default `80`) carries WebSocket traffic** (for example `ws://localhost:80/ws`) **and serves HTTP** for Graftcode Vision, MCP, and `/status` on the **same TCP port** (for example `http://localhost:80/GV`). Gateway also starts a **second HTTP listener on `--httpPort`** (default `81`); you can map that in Docker too, but one host port is enough for this tutorial.
 
 <collapsible title="🐳 Understanding the Dockerfile - click to see what each line does">
 
-- **FROM php:8.4-cli** - Uses the official PHP 8.4 CLI image as the base runtime environment.
+- **FROM php:8.5-zts-bookworm** - Uses the official Thread Safe PHP 8.5 image. Gateway loads `libphp.so` from that image.
 - **COPY . /usr/app/** - Copies your project files (including `composer.json` and `src/`) into the container.
 - **composer install --no-dev --optimize-autoloader** - Registers PSR-4 autoloading so Gateway can load your classes.
 - **RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb** - `curl` downloads the installer, `dpkg -i gg.deb` installs Graftcode Gateway, and `rm gg.deb` removes the package.
 - **EXPOSE 80** - The default `--port`: WebSocket for Graft calls **and** HTTP for Vision (`/GV`), MCP (`/mcp`), and `GET /status` on the same listener.
-- **CMD ["gg", "--modules", "/usr/app/src", "--runtime", "php"]** - Runs Graftcode Gateway against your `src/` directory with the PHP runtime. It discovers public methods and makes them callable. `--modules` is optional when the same directory as `gg` contains only one target module.
+- **CMD ["gg", "--modules", "/usr/app/src"]** - Runs Graftcode Gateway against your `src/` directory. It discovers public methods and makes them callable. `--modules` is optional when the same directory as `gg` contains only one target module.
 
 </collapsible>
 
@@ -134,7 +136,7 @@ Everything above works without any account - perfect for learning and local deve
 Then pass the key when starting your gateway:
 
 ```dockerfile
-CMD ["gg", "/usr/app/src", "--projectKey", "YOUR_PROJECT_KEY"]
+CMD ["gg", "--modules", "/usr/app/src", "--projectKey", "YOUR_PROJECT_KEY"]
 ```
 
 A Project Key gives you:
@@ -142,6 +144,8 @@ A Project Key gives you:
 - **Stable registry URL** - consumers always find and update your Graft through a permanent address, so install commands don't change when you redeploy.
 - **Portal visibility** - see all your gateways and exposed services in one place at [gateways.graftcode.com](https://gateways.graftcode.com/).
 - **Access control** - decide who can download your Grafts using package manager authentication and permissions.
+- **Call credentials** - a Project Key does not authorize an individual call. Pass a token as a method parameter or through the generated header helpers (`SetHeaders` / `setHeaders`), and reject a missing or invalid token in the Receiver before any business effect. See [Authenticate graft calls](https://docs.graftcode.com/how-to-guides/authenticate-graft-calls) and [Authentication and authorization operations](https://docs.graftcode.com/operations/authentication-and-authorization-operations).
+- **Public types** - primitives, strings, and plain models built from those fields belong on the callable surface. Framework types the engine cannot parse (for example `List<T>`, `Stream`, `System.Type`) fail package generation with HTTP 422. See [Public surface vs implementation](https://docs.graftcode.com/core-concepts/public-surface-vs-implementation) and [Callable surface](https://docs.graftcode.com/core-concepts/callable-surface).
 - **MCP endpoint** - Graftcode Gateway automatically exposes an [MCP](https://modelcontextprotocol.io/) (Model Context Protocol) endpoint alongside your service, making your methods callable by AI agents and LLM-based tools out of the box.
 
 ## Step 6. Call it from another app

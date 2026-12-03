@@ -46,6 +46,7 @@ Create a `pom.xml`:
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 </project>
@@ -174,6 +175,7 @@ The price calculator is a standalone Maven project with its own coordinates:
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 </project>
@@ -206,6 +208,7 @@ Add a dependency on `price-calculator` so the billing service can still compile 
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 </project>
@@ -294,7 +297,7 @@ Replace the local `com.example:price-calculator` dependency with the Graft. Put 
     <repositories>
         <repository>
             <id>graftcode</id>
-            <url>https://grft.dev/maven2/0c6395f3-4810-4756-936e-6fb5a8a579a0__free</url>
+            <url>https://grft.dev/maven2/01a208a9-9904-791b-a9ef-33031fe00510__graftcode</url>
         </repository>
     </repositories>
 
@@ -309,14 +312,53 @@ Replace the local `com.example:price-calculator` dependency with the Graft. Put 
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <id>copy-dependencies</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>/usr/app/libs</outputDirectory>
+                            <includeScope>runtime</includeScope>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <addClasspath>true</addClasspath>
+                            <classpathPrefix>../libs/</classpathPrefix>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
 ```
 
+`gg` puts `energy-platform-1.0.0.jar` on the classpath and leaves Maven dependencies in the local repository. These plugins copy the runtime JARs to `/usr/app/libs` and list them on the manifest `Class-Path`.
+
 You can also drop the `mvn install` of the local `price-calculator` project from the billing Dockerfile once billing depends only on the Graft.
 
-Update the root `Dockerfile` so the generated Graft JAR lands on Gateway's module path (copy it into `target/` after `mvn package`):
+This image packages the platform against the Graft. Unpack the Hypertube native libraries to `/usr/app/Binaries`.
 
 ```dockerfile
 FROM maven:3.9-eclipse-temurin-21
@@ -326,16 +368,22 @@ WORKDIR /usr/app
 COPY . /usr/app/
 
 RUN mvn package -q
-RUN mvn dependency:copy -Dartifact=graft.maven.com.example:price-calculator:1.0.0 -DoutputDirectory=/usr/app/target -q
+RUN mkdir -p /tmp/ht && cd /tmp/ht && jar xf /usr/app/libs/hypertube-java-sdk-*.jar Binaries && rm -rf /usr/app/Binaries && mv Binaries /usr/app/Binaries && rm -rf /tmp/ht
 
 RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb
 
 EXPOSE 80
 
-CMD ["gg", "--modules", "/usr/app/target/energy-platform-1.0.0.jar"]
+CMD ["gg", "--modules", "/usr/app/target/energy-platform-1.0.0.jar,/usr/app/libs/price-calculator-1.0.0.jar"]
 ```
 
-Use the exact `groupId:artifactId:version` from Vision in the `dependency:copy` line. Without the Graft JAR in `target/`, `GraftConfig` fails at runtime when `GRAFT_CONFIG` points at a remote host.
+Without the Graft JAR, `gg` does not see `graft.maven.price_calculator.GraftConfig`.
+
+**If `calculateBill` throws `Cannot handle exception from called technology`.** The calculator is on the module list and `kwhUsed` is the argument name. The call can still fail with that exception.
+
+Use the exact Maven coordinates from Vision in the Graft dependency.
+
+`setConfig` leaves `host` unchanged. Copy `host` from `GRAFT_CONFIG` before the first call. For the JVM Graft that value is `price_calculator:9092`.
 
 Update `src/main/java/energy/BillingService.java` to use the Graft instead of the direct reference:
 
@@ -381,33 +429,13 @@ docker run -d --network graftcode_demo -e GRAFT_CONFIG="name=graft.maven.price_c
 
 Open [http://localhost:80/GV](http://localhost:80/GV) and call `BillingService.calculateBill` with `250`. Same method, same result — but the price calculation now happens over the network in a separate container.
 
-## Step 8. Switch back to monolith
+## Step 8. Keep the remote host
 
-Want to go back to a monolith? Stop and restart with `host=inMemory` instead:
-
-```bash
-docker stop energy_platform
-docker rm energy_platform
-docker run -d -e GRAFT_CONFIG="name=graft.maven.price_calculator;host=inMemory;runtime=jvm;modules=/usr/app/target" -p 80:80 --name energy_platform java-energy-platform:test
-```
-
-```powershell
-docker stop energy_platform
-docker rm energy_platform
-docker run -d -e GRAFT_CONFIG="name=graft.maven.price_calculator;host=inMemory;runtime=jvm;modules=/usr/app/target" -p 80:80 --name energy_platform java-energy-platform:test
-```
-
-Compare the two configurations side by side:
+Java 21 in `maven:3.9-eclipse-temurin-21` throws on dynamic class loading for `host=inMemory`. Keep `host=price_calculator:9092` from step 7.
 
 ```text
-# Monolith (in-process)
-name=graft.maven.price_calculator;host=inMemory;runtime=jvm;modules=/usr/app/target
-
-# Microservice (remote)
 name=graft.maven.price_calculator;host=price_calculator:9092;runtime=jvm;modules=/usr/app/target
 ```
-
-`GRAFT_CONFIG` owns the topology — same Docker image, same business logic, one environment variable. Switch back and forth as often as you need.
 
 ## Step 9. Prove the microservice call goes over the network
 

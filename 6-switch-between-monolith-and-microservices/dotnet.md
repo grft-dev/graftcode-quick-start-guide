@@ -249,7 +249,7 @@ From Graftcode Vision at [http://localhost:90/GV](http://localhost:90/GV), selec
 > The exact package name and source URL are shown in Graftcode Vision — copy them from there. The example below is a snapshot and may differ for your gateway.
 
 ```bash
-dotnet add BillingService/BillingService.csproj package -s https://grft.dev/009f24d4-64b6-49af-9834-4119d581c64d__free graft.nuget.energypricecalculator --version 1.0.0
+dotnet add BillingService/BillingService.csproj package -s https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode graft.nuget.energypricecalculator --version 1.0.0
 ```
 
 Update `BillingService/BillingService.cs` to use the Graft instead of the direct reference:
@@ -278,17 +278,20 @@ This is the **only code change** in the entire tutorial. The `RemotePricing` ali
 
 ## Step 9. Add a NuGet config so Docker can find the dependency
 
-The Graft NuGet package lives on a custom feed. When `dotnet publish` runs inside Docker, it won't know about that feed unless you tell it. Create a `nuget.config` in the project root:
+The Graft NuGet package lives on a custom feed. When `dotnet publish` runs inside Docker, it won't know about that feed unless you tell it. The graft source must match Vision, including `allowInsecureConnections`. Create a `nuget.config` in the project root:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources>
+    <clear />
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />
-    <add key="graft" value="https://grft.dev/009f24d4-64b6-49af-9834-4119d581c64d__free" allowInsecureConnections="true" />
+    <add key="graft" value="https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode" allowInsecureConnections="true" />
   </packageSources>
 </configuration>
 ```
+
+**If `dotnet restore` fails with NU1301.** The Graft package also restores `Hypertube.Netcore.Sdk` from nuget.org. `<clear />` drops a feed inherited from a global NuGet config. Without it, restore fails on that feed even when nuget.org and the Graft feed are both listed.
 
 > The `graft` source URL must match the one shown in Graftcode Vision for your price calculator gateway.
 

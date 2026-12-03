@@ -55,6 +55,10 @@ Depending on the language you choose, you'll also need one of:
 ## Learn More
 
 - [graftcode.com](https://graftcode.com/) - product overview, features, and how-it-works walkthrough
-- [Graftcode Academy](https://academy.dev.graftcode.com/documentation) - full documentation covering core concepts, integration patterns, security, and performance
+- [Graftcode documentation](https://docs.graftcode.com/) - core concepts, integration patterns, security, and performance
+- [Authenticate graft calls](https://docs.graftcode.com/how-to-guides/authenticate-graft-calls) - pass a token on each call and validate it in the Receiver
+- [Authentication and authorization operations](https://docs.graftcode.com/operations/authentication-and-authorization-operations) - how a Project Key differs from call credentials
+- [Public surface vs implementation](https://docs.graftcode.com/core-concepts/public-surface-vs-implementation) - when a plain model belongs on the public method
+- [Callable surface](https://docs.graftcode.com/core-concepts/callable-surface) - types that publish cleanly versus types that break generation
 
 > Ready? Pick a tutorial above and start building.

@@ -29,14 +29,14 @@ cd ruby-dotnet-module-demo
 
 ## Step 2. Install a module from another technology
 
-For this example we'll use a .NET sample library from NuGet (`sdnTestSimpleCar` / `SimpleCar`), but the same approach works with any module from a supported repository - npm, PyPI, Maven, or NuGet.
+For this example we'll use the NuGet package `grft-test-simple-car-e2e` (`SimpleCar`), but the same approach works with any module from a supported repository - npm, PyPI, Maven, or NuGet.
 
-The published RubyGems package name is **all lowercase** (`graft-nuget-sdntestsimplecar`) — not `graft-nuget-sdnTestSimpleCar`. If `bundle exec ruby main.rb` says the gem is missing, your `Gemfile` likely used the wrong casing; fix the name and run `bundle install` again.
+The RubyGems package name is all lowercase: `graft-nuget-grft-test-simple-car-e2e`. Package 0.2.1 does not contain `grft-test-simple-car-e2e.dll`. Copy that file into the project directory. Without it, the call fails because the file is missing.
 
 Install from the CLI:
 
 ```bash
-gem install graft-nuget-sdntestsimplecar -v "0.1.0" --source https://grft.dev/
+gem install graft-nuget-grft-test-simple-car-e2e -v "0.2.1" --source https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode
 ```
 
 Or add a `Gemfile` (registry — **copy from Vision when connecting to your own gateway**):
@@ -46,8 +46,8 @@ Or add a `Gemfile` (registry — **copy from Vision when connecting to your own 
 
 source "https://rubygems.org"
 
-source "https://grft.dev/" do
-  gem "graft-nuget-sdntestsimplecar", "0.1.0"
+source "https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode" do
+  gem "graft-nuget-grft-test-simple-car-e2e", "0.2.1"
 end
 ```
 
@@ -89,7 +89,7 @@ Create `main.rb`:
 # frozen_string_literal: true
 
 require "bundler/setup"
-require "graft_nuget_sdntestsimplecar"
+require "graft_nuget_grft_test_simple_car_e2e"
 
 GraftConfig.host = "inMemory"
 
@@ -101,6 +101,8 @@ puts "Running: #{car.is_running}"
 car.start
 puts "Running: #{car.is_running}"
 ```
+
+The Graft archive does not contain `grft-test-simple-car-e2e.dll`. `inMemory` looks for that file next to the project.
 
 Run it:
 

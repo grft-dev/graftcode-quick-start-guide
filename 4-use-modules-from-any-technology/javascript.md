@@ -32,14 +32,22 @@ npm init -y
 
 For this example we'll use a Python currency converter from PyPI ([sdncenter-currency-converter](https://pypi.org/project/sdncenter-currency-converter/)), but the same approach works with any module from a supported repository - `npm`, `PyPI`, `Maven` or `NuGet`.
 
+**If Hypertube reports "Cannot find Python" (006).** `python` on `PATH` is the Microsoft Store alias. Point this session at the classic install and add that directory to `PATH`. The path below is the default for Python 3.13. Change it if yours differs.
+
+**PowerShell:**
+
+```powershell
+$env:HYPERTUBE_PYTHON_RUNTIME_PATH="$env:LOCALAPPDATA\Programs\Python\Python313\python313.dll"
+$env:PATH = "$env:LOCALAPPDATA\Programs\Python\Python313;" + $env:PATH
+```
 
 ```bash
-npm install --registry https://grft.dev/ @graft/pypi-sdncenter-currency-converter
+npm install --registry https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode @graft/pypi-sdncenter-currency-converter
 npm install hypertube-binaries@3.1.3
 python -m pip install sdncenter-currency-converter --target ./
 ```
 
-`npm install --registry https://grft.dev/ @graft/pypi-sdncenter-currency-converter` installs a **Graft** - a strongly-typed JavaScript client generated from the module. You import and call it like any other npm package, regardless of which technology the module was originally written in.
+`npm install --registry https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode @graft/pypi-sdncenter-currency-converter` installs a **Graft** - a strongly-typed JavaScript client generated from the module. You import and call it like any other npm package, regardless of which technology the module was originally written in.
 
 The `pip install` command installs the Python package next to your project, which Graftcode uses to execute the module in-process.
 

@@ -64,14 +64,15 @@ WORKDIR /usr/app
 
 COPY . /usr/app/
 
-RUN dotnet build
-RUN dotnet publish -c Release -o /usr/app/
+RUN dotnet publish -c Release -o /usr/app/publish
 
 RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb
 
+WORKDIR /usr/app/publish
+
 EXPOSE 80
 
-CMD ["gg", "EnergyService.dll"]
+CMD ["gg", "--modules", "EnergyService.dll"]
 ```
 
 `gg` (Graftcode Gateway) reads your `.dll`, discovers all public methods, and exposes them automatically — both as Grafts for app-to-app calls and for static methods also as MCP tools for AI agents. On the default **`--port` (`80`)** the process handles **WebSocket** traffic (for example `ws://localhost:80/ws`) **and HTTP** for Graftcode Vision and MCP on the **same TCP port** (for example `http://localhost:80/GV` and `http://localhost:80/mcp`). Gateway also listens on **`--httpPort`** (default `81`) as a second HTTP stack — optional to map in Docker if you only need one host port.
@@ -80,10 +81,11 @@ CMD ["gg", "EnergyService.dll"]
 
 - **FROM mcr.microsoft.com/dotnet/sdk:9.0** - Uses the official .NET 9 SDK image as the base, which includes everything needed to build and run .NET applications.
 - **COPY . /usr/app/** - Copies your project files (including `EnergyPriceCalculator.cs` and the `.csproj`) into the container.
-- **RUN dotnet publish -c Release -o /usr/app/** - Builds and publishes the project in Release mode, placing the compiled assembly in `/usr/app/`.
+- **RUN dotnet publish -c Release -o /usr/app/publish** - Builds and publishes the project in Release mode, placing `EnergyService.dll` in `/usr/app/publish`.
+- **WORKDIR /usr/app/publish** - Gateway starts in the publish directory, so it finds `EnergyService.dll` there.
 - **RUN curl -fsSL grft.dev/get/gg | sh && dpkg -i gg.deb && rm gg.deb** - `curl` downloads the installer, `dpkg -i gg.deb` installs Graftcode Gateway, and `rm gg.deb` removes the package.
 - **EXPOSE 80** - Default `--port`: WebSocket for Graft calls **and** HTTP for Vision (`/GV`), MCP (`/mcp`), and `GET /status` on the same listener.
-- **CMD ["gg", "EnergyService.dll"]** - Starts Graftcode Gateway against your compiled assembly. Gateway analyzes `EnergyService.dll`, discovers public methods, and exposes them as Grafts and MCP tools.
+- **CMD ["gg", "--modules", "EnergyService.dll"]** - Starts Graftcode Gateway against your compiled assembly. Gateway analyzes `EnergyService.dll`, discovers public methods, and exposes them as Grafts and MCP tools.
 
 </collapsible>
 
@@ -163,7 +165,7 @@ Everything above works without any account - perfect for learning and local deve
 Then pass the key when starting your gateway:
 
 ```dockerfile
-CMD ["gg", "EnergyService.dll",  "--projectKey", "YOUR_PROJECT_KEY"]
+CMD ["gg", "--modules", "EnergyService.dll", "--projectKey", "YOUR_PROJECT_KEY"]
 ```
 
 A Project Key gives you:
