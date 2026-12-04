@@ -216,7 +216,7 @@ class BillingService
 end
 ```
 
-Use the exact `require` string and namespaces printed in Vision - generated Ruby typically mirrors the hosted types (for example `EnergyPriceCalculator` and `GraftConfig`). This single edit is the only code change in the tutorial; topology is now driven entirely by `GRAFT_CONFIG`, as described in [Configure Graft invocation](https://academy.graftcode.com/documentation).
+Use the exact `require` string and namespaces printed in Vision - generated Ruby typically mirrors the hosted types (for example `EnergyPriceCalculator` and `GraftConfig`). This single edit is the only code change in the tutorial; topology is now driven entirely by `GRAFT_CONFIG`, as described in [Configure Graft invocation](https://docs.graftcode.com/how-to-guides/configure-graft-invocation).
 
 > In `GRAFT_CONFIG`, `name=` is the graft's internal identifier (often like `graft.rubygems.energy_platform`) — **not** the hyphenated RubyGems package id. Copy the `name=` segment from Vision or the generated `GraftConfig`.
 
@@ -276,7 +276,7 @@ The method works again without any code changes.
 
 ## Step 10. Run with a Project Key (recommended for real-world usage)
 
-When you graduate beyond local UUID registries, add `--projectKey` to each `gg` invocation (Dockerfile `CMD` or orchestration env) so RubyGems coordinates and MCP endpoints stay stable — see [Use a project key](https://academy.graftcode.com/documentation).
+When you graduate beyond local UUID registries, add `--projectKey` to each `gg` invocation (Dockerfile `CMD` or orchestration env) so RubyGems coordinates and MCP endpoints stay stable — see [Use a project key](https://docs.graftcode.com/how-to-guides/use-a-portal-project-key).
 
 <collapsible title="Old Way vs New Way">
 
@@ -293,3 +293,11 @@ Extracting a module from a monolith usually means new HTTP APIs, DTOs, generated
 > The Ruby code you care about stops changing after the first Graft import — architectural experiments become configuration, not rewrites.
 
 </collapsible>
+
+## After this tutorial
+
+Local tutorials run without accounts or call credentials. Two rules matter when you publish a real service:
+
+**Invocation authentication.** A Project Key identifies the gateway and the registry. It does not authorize a call. Pass a token as a method argument, or as a header through the generated helpers (`GraftConfig` / `setHeaders`), before the first call, and validate it inside the Receiver method before any business effect. See [Authenticate graft calls](https://docs.graftcode.com/how-to-guides/authenticate-graft-calls) and [Authentication and authorization operations](https://docs.graftcode.com/operations/authentication-and-authorization-operations).
+
+**Plain DTOs.** Keep the public callable surface to primitives, strings, and plain DTOs whose fields are those types. Framework types, streams, and many generic collections can be public in source and still break package generation (HTTP 422). See [Public surface vs implementation](https://docs.graftcode.com/core-concepts/public-surface-vs-implementation) and [Callable surface](https://docs.graftcode.com/core-concepts/callable-surface).

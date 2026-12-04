@@ -55,6 +55,16 @@ Depending on the language you choose, you'll also need one of:
 ## Learn More
 
 - [graftcode.com](https://graftcode.com/) - product overview, features, and how-it-works walkthrough
-- [Graftcode Academy](https://academy.dev.graftcode.com/documentation) - full documentation covering core concepts, integration patterns, security, and performance
+- [Quick start](https://docs.graftcode.com/quick-start) - these tutorials on the docs site
+- [Quick start courses](https://docs.graftcode.com/reference/quick-start-courses) - index of every course and runtime
+- [graftcode-documentation](https://github.com/grft-dev/graftcode-documentation) - source mirrored by the docs portal
+
+## After this tutorial
+
+Local tutorials run without accounts or call credentials. Two rules matter when you publish a real service:
+
+**Invocation authentication.** A Project Key identifies the gateway and the registry. It does not authorize a call. Pass a token as a method argument, or as a header through the generated helpers (`GraftConfig` / `setHeaders`), before the first call, and validate it inside the Receiver method before any business effect. See [Authenticate graft calls](https://docs.graftcode.com/how-to-guides/authenticate-graft-calls) and [Authentication and authorization operations](https://docs.graftcode.com/operations/authentication-and-authorization-operations).
+
+**Plain DTOs.** Keep the public callable surface to primitives, strings, and plain DTOs whose fields are those types. Framework types, streams, and many generic collections can be public in source and still break package generation (HTTP 422). See [Public surface vs implementation](https://docs.graftcode.com/core-concepts/public-surface-vs-implementation) and [Callable surface](https://docs.graftcode.com/core-concepts/callable-surface).
 
 > Ready? Pick a tutorial above and start building.

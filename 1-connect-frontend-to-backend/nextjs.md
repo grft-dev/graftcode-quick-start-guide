@@ -42,7 +42,7 @@ This is the key Graftcode shift: instead of reading an API spec and building a c
 Open [Graftcode Vision](https://g-d-ca-polc-demo-ecbe-01.nicedesert-fa74799d.polandcentral.azurecontainerapps.io), pick `npm`, and copy the generated install command.
 
 ```bash
-npm install --registry https://grft.dev/11ee1b4f-1a87-4b7d-9112-1ada3ad69b9e__free @graft/nuget-energypriceservice@1.3.0
+npm install --registry https://grft.dev/01a208a9-9904-791b-a9ef-33031fe00510__graftcode @graft/nuget-energypriceservice@1.3.0
 ```
 
 The command above is a snapshot for this guide. The registry UUID and package version can change - always prefer the install command currently shown in Graftcode Vision.
@@ -192,3 +192,11 @@ Connecting a frontend to a backend typically requires:
 ![Old Way vs Graftcode](../assets/CompareOldWaysNewWays.png)
 
 </collapsible>
+
+## After this tutorial
+
+Local tutorials run without accounts or call credentials. Two rules matter when you publish a real service:
+
+**Invocation authentication.** A Project Key identifies the gateway and the registry. It does not authorize a call. Pass a token as a method argument, or as a header through the generated helpers (`GraftConfig` / `setHeaders`), before the first call, and validate it inside the Receiver method before any business effect. See [Authenticate graft calls](https://docs.graftcode.com/how-to-guides/authenticate-graft-calls) and [Authentication and authorization operations](https://docs.graftcode.com/operations/authentication-and-authorization-operations).
+
+**Plain DTOs.** Keep the public callable surface to primitives, strings, and plain DTOs whose fields are those types. Framework types, streams, and many generic collections can be public in source and still break package generation (HTTP 422). See [Public surface vs implementation](https://docs.graftcode.com/core-concepts/public-surface-vs-implementation) and [Callable surface](https://docs.graftcode.com/core-concepts/callable-surface).
