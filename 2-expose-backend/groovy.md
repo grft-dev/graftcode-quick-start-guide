@@ -90,7 +90,7 @@ class EnergyPriceCalculator {
 }
 ```
 
-This is a plain Groovy class - no annotations, no frameworks, no special interfaces. Groovy methods are public by default, so methods you define here become available for remote consumption once hosted through Graftcode Gateway. Vision may also list inherited Groovy runtime methods such as `getMetaClass` and `setMetaClass`; do not call those from clients — use `--types` and `--methods` on Gateway so only your business API is exposed (see [Filter the callable surface](https://academy.graftcode.com/documentation/how-to-guides/filter-the-callable-surface)).
+This is a plain Groovy class - no annotations, no frameworks, no special interfaces. Groovy methods are public by default, so methods you define here become available for remote consumption once hosted through Graftcode Gateway. Vision may also list inherited Groovy runtime methods such as `getMetaClass` and `setMetaClass`; do not call those from clients — use `--types` and `--methods` on Gateway so only your business API is exposed (see [Filter the callable surface](https://docs.graftcode.com/how-to-guides/filter-the-callable-surface)).
 
 ## Step 3. Host it with Graftcode Gateway
 
@@ -203,3 +203,11 @@ Exposing backend logic for remote consumption typically requires:
 ![Old Way vs Graftcode](../assets/BackendOldWayNewWay.png)
 
 </collapsible>
+
+## After this tutorial
+
+Local tutorials run without accounts or call credentials. Two rules matter when you publish a real service:
+
+**Invocation authentication.** A Project Key identifies the gateway and the registry. It does not authorize a call. Pass a token as a method argument, or as a header through the generated helpers (`GraftConfig` / `setHeaders`), before the first call, and validate it inside the Receiver method before any business effect. See [Authenticate graft calls](https://docs.graftcode.com/how-to-guides/authenticate-graft-calls) and [Authentication and authorization operations](https://docs.graftcode.com/operations/authentication-and-authorization-operations).
+
+**Plain DTOs.** Keep the public callable surface to primitives, strings, and plain DTOs whose fields are those types. Framework types, streams, and many generic collections can be public in source and still break package generation (HTTP 422). See [Public surface vs implementation](https://docs.graftcode.com/core-concepts/public-surface-vs-implementation) and [Callable surface](https://docs.graftcode.com/core-concepts/callable-surface).
